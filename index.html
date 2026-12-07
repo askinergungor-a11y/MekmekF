@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#07060C" />
+  <title>Flip</title>
+  <style>
+    :root {
+      --bg-base: #07060C;
+      --text-primary: #F8FAFC;
+      --text-secondary: rgba(248, 250, 252, 0.54);
+      --text-muted: rgba(248, 250, 252, 0.34);
+      --coin-stage-size: clamp(280px, 76vw, 360px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+    }
+
+    /* Fullscreen FX canvas (particles, spin arcs, streak 30+ void ascension background) */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      top: 48%;
+      left: 50%;
+      width: 125vmax;
+      height: 125vmax;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at center, var(--active-glow, rgba(139, 92, 246, 0.14)) 0%, rgba(7, 6, 12, 0) 50%);
+      transition: background 0.55s ease, opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 46%, transparent 32%, rgba(0, 0, 0, 0.68) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Main app shell with iPhone 16 safe areas */
+    .app {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100dvh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding:
+        calc(env(safe-area-inset-top, 16px) + 14px)
+        calc(env(safe-area-inset-right, 20px) + 20px)
+        calc(env(safe-area-inset-bottom, 20px) + 28px)
+        calc(env(safe-area-inset-left, 20px) + 20px);
+    }
+
+    /* Top Bar — Streak Flame + Number Only (Top Left) */
+    .top-bar {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .streak-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 4px;
+      transition: transform 0.2s cubic-bezier(0.22, 1.5, 0.36, 1);
+    }
+
+    .streak-counter.pop {
+      animation: streakPop 0.28s cubic-bezier(0.22, 1.6, 0.36, 1);
+    }
+
+    .streak-counter.shake {
+      animation: streakShake 0.28s ease;
+    }
+
+    @keyframes streakPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes streakShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      55% { transform: translateX(4px); }
+      80% { transform: translateX(-2px); }
+    }
+
+    #flame-canvas {
+      width: 48px;
+      height: 54px;
+      display: block;
+      margin: -6px -4px -4px -6px;
+      pointer-events: none;
+    }
+
+    .streak-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: #F5F3FF;
+      text-shadow: 0 0 18px rgba(168, 85, 247, 0.35);
+      transition: text-shadow 0.3s ease, color 0.3s ease;
+    }
+
+    .streak-counter.inferno .streak-value {
+      color: #FFFFFF;
+      text-shadow: 0 0 16px rgba(216, 180, 254, 0.95), 0 0 32px rgba(147, 51, 234, 0.85);
+    }
+
+    /* Center Stage */
+    .stage {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      will-change: transform;
+    }
+
+    .coin-hit-area {
+      position: relative;
+      width: var(--coin-stage-size);
+      height: var(--coin-stage-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .coin-hit-area:focus-visible #coin-canvas {
+      filter: drop-shadow(0 0 24px rgba(192, 132, 252, 0.55));
+    }
+
+    #coin-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .idle-ring {
+      position: absolute;
+      width: 60%;
+      height: 60%;
+      border-radius: 50%;
+      border: 1px solid rgba(216, 180, 254, 0.14);
+      pointer-events: none;
+      animation: pulseRing 3.2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+    }
+
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.42;
+      }
+      100% {
+        transform: scale(1.28);
+        opacity: 0;
+      }
+    }
+
+    .idle-ring.hidden {
+      opacity: 0;
+      animation: none;
+    }
+
+    /* Dynamic Ground Shadow */
+    .coin-shadow {
+      width: 162px;
+      height: 22px;
+      margin-top: -24px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0) 72%);
+      filter: blur(7px);
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    /* Ultra-minimal fleeting feedback line */
+    .status-area {
+      height: 36px;
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .status-sub {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      transition: opacity 0.25s ease, color 0.25s ease;
+    }
+
+    .status-sub.hot {
+      color: rgba(233, 213, 255, 0.78);
+    }
+
+    /* Bottom Circular Face-Switcher Button (No Text) */
+    .bottom-bar {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 4px;
+    }
+
+    .side-circle-btn {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(233, 213, 255, 0.42);
+      background: radial-gradient(circle at 32% 28%, #6D28D9 0%, #3B0764 62%, #17082E 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.48),
+        0 0 22px rgba(147, 51, 234, 0.26),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.28),
+        inset 0 -3px 6px rgba(10, 4, 24, 0.55);
+      transition: transform 0.16s cubic-bezier(0.22, 1.5, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .side-circle-btn:hover {
+      border-color: rgba(245, 243, 255, 0.7);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.52),
+        0 0 28px rgba(168, 85, 247, 0.4),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.35);
+    }
+
+    .side-circle-btn:active {
+      transform: scale(0.9);
+    }
+
+    .side-circle-btn svg {
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 1px 4px rgba(255, 255, 255, 0.32));
+      transition: transform 0.26s cubic-bezier(0.22, 1.5, 0.36, 1), opacity 0.18s ease;
+    }
+
+    .side-circle-btn.pop-icon svg {
+      animation: iconPop 0.28s cubic-bezier(0.22, 1.6, 0.36, 1);
+    }
+
+    @keyframes iconPop {
+      0% { transform: scale(0.65) rotate(-14deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow" id="ambient-glow"></div>
+  <div class="vignette"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <main class="app">
+    <!-- Top Bar: Animated Purple Flame + Streak Number Only -->
+    <header class="top-bar">
+      <div class="streak-counter" id="streak-counter" aria-live="polite">
+        <canvas id="flame-canvas" aria-hidden="true"></canvas>
+        <span class="streak-value" id="streak-value">0</span>
+      </div>
+    </header>
+
+    <!-- Main Center Stage: WebGL Shaded 3D Coin -->
+    <section class="stage" id="stage" aria-label="Coin Flip Stage">
+      <button
+        type="button"
+        class="coin-hit-area"
+        id="coin-trigger"
+        aria-label="Flip coin"
+      >
+        <div class="idle-ring" id="idle-ring"></div>
+        <canvas id="coin-canvas"></canvas>
+      </button>
+
+      <div class="coin-shadow" id="coin-shadow"></div>
+
+      <div class="status-area" aria-live="polite">
+        <div class="status-sub" id="status-sub">Tap to flip</div>
+      </div>
+    </section>
+
+    <!-- Bottom Small Circle Button Showing Active Face Icon -->
+    <footer class="bottom-bar">
+      <button
+        type="button"
+        class="side-circle-btn"
+        id="side-circle-btn"
+        aria-label="Switch selected coin face"
+      >
+        <!-- Minimalistic Cat Face (Heads) -->
+        <svg id="icon-cat" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M16 26L15 11L26 20C28 19.3 30 19 32 19C34 19 36 19.3 38 20L49 11L48 26C51.2 29.5 53 33.8 53 38.5C53 48.2 43.8 55 32 55C20.2 55 11 48.2 11 38.5C11 33.8 12.8 29.5 16 26Z" fill="currentColor"/>
+          <ellipse cx="24" cy="36.5" rx="3" ry="3.8" fill="#2E1065"/>
+          <ellipse cx="40" cy="36.5" rx="3" ry="3.8" fill="#2E1065"/>
+          <path d="M29.4 42.2H34.6L32 45.2L29.4 42.2Z" fill="#2E1065"/>
+        </svg>
+        <!-- Minimalistic 4-Point Void Star (Tails) -->
+        <svg id="icon-star" viewBox="0 0 64 64" fill="none" aria-hidden="true" style="display: none;">
+          <path d="M32 8L39.5 24.5L56 32L39.5 39.5L32 56L24.5 39.5L8 32L24.5 24.5L32 8Z" fill="currentColor"/>
+          <circle cx="32" cy="32" r="5.5" fill="#2E1065"/>
+        </svg>
+      </button>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- State ---
+      const STORAGE_KEY = 'coin_flip_autosave_v1';
+      const state = {
+        selectedSide: 'heads', // 'heads' (cat) | 'tails' (star) — selected is always purple-white void
+        currentFace: 'heads',
+        streak: 0,
+        isFlipping: false,
+        isSwitching: false,
+        hasFlippedOnce: false,
+        rotX: 0,
+        rotY: 0,
+        rotZ: 0,
+        posY: 0,
+        scale: 1,
+        pressTarget: 0,
+        pressCurrent: 0,
+        stageKick: 0,
+        stageKickVel: 0,
+        rimFlash: 0
+      };
+
+      // Auto-load saved progress
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          if (typeof saved.streak === 'number' && saved.streak >= 0) {
+            state.streak = saved.streak;
+          }
+          if (saved.selectedSide === 'heads' || saved.selectedSide === 'tails') {
+            state.selectedSide = saved.selectedSide;
+            state.currentFace = saved.selectedSide;
+            state.rotX = saved.selectedSide === 'tails' ? Math.PI : 0;
+          }
+        }
+      } catch (_) {}
+
+      function autoSave() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              streak: state.streak,
+              selectedSide: state.selectedSide
+            })
+          );
+        } catch (_) {}
+      }
+
+      // --- DOM Elements ---
+      const stageEl = document.getElementById('stage');
+      const coinTrigger = document.getElementById('coin-trigger');
+      const coinCanvas = document.getElementById('coin-canvas');
+      const coinShadow = document.getElementById('coin-shadow');
+      const idleRing = document.getElementById('idle-ring');
+      const ambientGlow = document.getElementById('ambient-glow');
+      const streakCounter = document.getElementById('streak-counter');
+      const streakValueEl = document.getElementById('streak-value');
+      const flameCanvas = document.getElementById('flame-canvas');
+      const flameCtx = flameCanvas.getContext('2d');
+      const statusSub = document.getElementById('status-sub');
+      const sideCircleBtn = document.getElementById('side-circle-btn');
+      const iconCat = document.getElementById('icon-cat');
+      const iconStar = document.getElementById('icon-star');
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+
+      // --- Crisp, Tactile, Grounded Monotone Web Audio Engine ---
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function makeNoiseBuffer(ctx, durationSec, decayFactor) {
+        const len = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * decayFactor));
+        }
+        return buf;
+      }
+
+      // Micro mechanical click on press / side switch
+      function playPressTick() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = makeNoiseBuffer(ctx, 0.014, 0.25);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1600, now);
+        bp.Q.setValueAtTime(1.8, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.014);
+        noise.connect(bp);
+        bp.connect(g);
+        g.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      function playSwitchSfx() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Crisp mechanical detent click
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(175, now + 0.028);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.036);
+        playPressTick();
+      }
+
+      // Crisp physical coin flick: tactile snap + weighted thump + tight damped metal ting
+      function playFlickSfx() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // 1. Crisp thumb-nail snap transient
+        const snap = ctx.createBufferSource();
+        snap.buffer = makeNoiseBuffer(ctx, 0.022, 0.22);
+        const snapBp = ctx.createBiquadFilter();
+        snapBp.type = 'bandpass';
+        snapBp.frequency.setValueAtTime(2150, now);
+        snapBp.Q.setValueAtTime(2.2, now);
+        const snapG = ctx.createGain();
+        snapG.gain.setValueAtTime(0.22, now);
+        snapG.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+        snap.connect(snapBp);
+        snapBp.connect(snapG);
+        snapG.connect(ctx.destination);
+        snap.start(now);
+
+        // 2. Weighted launch body thump
+        const body = ctx.createOscillator();
+        const bodyG = ctx.createGain();
+        body.type = 'sine';
+        body.frequency.setValueAtTime(250, now);
+        body.frequency.exponentialRampToValueAtTime(105, now + 0.065);
+        bodyG.gain.setValueAtTime(0.15, now);
+        bodyG.gain.exponentialRampToValueAtTime(0.0008, now + 0.072);
+        body.connect(bodyG);
+        bodyG.connect(ctx.destination);
+        body.start(now);
+        body.stop(now + 0.078);
+
+        // 3. Single short, crisp, damped metallic coin ring (non-electric, decays fast)
+        const ring = ctx.createOscillator();
+        const ringLp = ctx.createBiquadFilter();
+        const ringG = ctx.createGain();
+        ring.type = 'sine';
+        ring.frequency.setValueAtTime(1240, now);
+        ring.frequency.exponentialRampToValueAtTime(1215, now + 0.11);
+        ringLp.type = 'lowpass';
+        ringLp.frequency.setValueAtTime(1900, now);
+        ringG.gain.setValueAtTime(0.001, now);
+        ringG.gain.linearRampToValueAtTime(0.055, now + 0.003);
+        ringG.gain.exponentialRampToValueAtTime(0.0006, now + 0.12);
+        ring.connect(ringLp);
+        ringLp.connect(ringG);
+        ringG.connect(ctx.destination);
+        ring.start(now);
+        ring.stop(now + 0.13);
+      }
+
+      // Crisp subtle air-slice flutter synced to rotation
+      function playSpinFlutter(speedNorm) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const whoosh = ctx.createBufferSource();
+        whoosh.buffer = makeNoiseBuffer(ctx, 0.026, 0.35);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(620 + speedNorm * 480, now);
+        bp.Q.setValueAtTime(2.0, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.024 + speedNorm * 0.032, now);
+        g.gain.exponentialRampToValueAtTime(0.0006, now + 0.026);
+        whoosh.connect(bp);
+        bp.connect(g);
+        g.connect(ctx.destination);
+        whoosh.start(now);
+      }
+
+      // Crisp, weighty landing impact + subtle bounce clink + addictive monotone lock-in
+      function playLandSfx(isWin, streakCount) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Primary solid catch impact (weighted sub-thump + crisp clack)
+        const thump = ctx.createOscillator();
+        const thumpG = ctx.createGain();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(165, now);
+        thump.frequency.exponentialRampToValueAtTime(58, now + 0.075);
+        thumpG.gain.setValueAtTime(0.18, now);
+        thumpG.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
+        thump.connect(thumpG);
+        thumpG.connect(ctx.destination);
+        thump.start(now);
+        thump.stop(now + 0.09);
+
+        // Crisp metallic surface clack
+        const clack = ctx.createBufferSource();
+        clack.buffer = makeNoiseBuffer(ctx, 0.018, 0.22);
+        const clackBp = ctx.createBiquadFilter();
+        clackBp.type = 'bandpass';
+        clackBp.frequency.setValueAtTime(1850, now);
+        clackBp.Q.setValueAtTime(2.6, now);
+        const clackG = ctx.createGain();
+        clackG.gain.setValueAtTime(0.16, now);
+        clackG.gain.exponentialRampToValueAtTime(0.0008, now + 0.018);
+        clack.connect(clackBp);
+        clackBp.connect(clackG);
+        clackG.connect(ctx.destination);
+        clack.start(now);
+
+        // Tiny micro-bounce settle tap (68ms later, matches visual bounce)
+        const bTime = now + 0.068;
+        const bClack = ctx.createBufferSource();
+        bClack.buffer = makeNoiseBuffer(ctx, 0.012, 0.25);
+        const bBp = ctx.createBiquadFilter();
+        bBp.type = 'bandpass';
+        bBp.frequency.setValueAtTime(1500, bTime);
+        bBp.Q.setValueAtTime(2.2, bTime);
+        const bG = ctx.createGain();
+        bG.gain.setValueAtTime(0.065, bTime);
+        bG.gain.exponentialRampToValueAtTime(0.0008, bTime + 0.012);
+        bClack.connect(bBp);
+        bBp.connect(bG);
+        bG.connect(ctx.destination);
+        bClack.start(bTime);
+
+        if (isWin) {
+          // Grounded, crisp, addictive warm lock-in pulse (monotone, deep & clean)
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(860, now);
+          lp.connect(ctx.destination);
+
+          // Slight warmth boost with streak without ever going shrill
+          const root = 261.63 + Math.min(streakCount, 12) * 4.5;
+          [root, root * 1.5].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            const t = now + 0.012 + idx * 0.045;
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.0008, t);
+            g.gain.linearRampToValueAtTime(idx === 0 ? 0.095 : 0.055, t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0006, t + 0.19);
+            osc.connect(g);
+            g.connect(lp);
+            osc.start(t);
+            osc.stop(t + 0.21);
+          });
+        } else {
+          // Dry muted low drop
+          const miss = ctx.createOscillator();
+          const missG = ctx.createGain();
+          miss.type = 'sine';
+          miss.frequency.setValueAtTime(122, now + 0.015);
+          miss.frequency.exponentialRampToValueAtTime(72, now + 0.13);
+          missG.gain.setValueAtTime(0.09, now + 0.015);
+          missG.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+          miss.connect(missG);
+          missG.connect(ctx.destination);
+          miss.start(now + 0.015);
+          miss.stop(now + 0.15);
+        }
+      }
+
+      // --- Procedural Animated Purple Flame (scales crazier with every streak) ---
+      let flameSparks = [];
+
+      function resizeFlameCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        flameCanvas.width = Math.floor(48 * dpr);
+        flameCanvas.height = Math.floor(54 * dpr);
+        flameCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawPurpleFlame(tSec) {
+        const w = 48;
+        const h = 54;
+        flameCtx.clearRect(0, 0, w, h);
+
+        const s = state.streak;
+        const baseY = 41;
+        const cx = 24;
+
+        // Unlit grey flame when streak is 0
+        if (s === 0) {
+          const fh = 20;
+          const fw = 8.8;
+          const grad = flameCtx.createLinearGradient(cx, baseY, cx, baseY - fh);
+          grad.addColorStop(0, '#3F3F46');
+          grad.addColorStop(1, '#71717A');
+          flameCtx.fillStyle = grad;
+          flameCtx.beginPath();
+          flameCtx.moveTo(cx, baseY);
+          flameCtx.bezierCurveTo(cx - fw, baseY - fh * 0.16, cx - fw * 0.74, baseY - fh * 0.62, cx, baseY - fh);
+          flameCtx.bezierCurveTo(cx + fw * 0.74, baseY - fh * 0.62, cx + fw, baseY - fh * 0.16, cx, baseY);
+          flameCtx.closePath();
+          flameCtx.fill();
+
+          flameCtx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+          flameCtx.beginPath();
+          flameCtx.moveTo(cx, baseY - 2);
+          flameCtx.bezierCurveTo(cx - 4.0, baseY - 4, cx - 3.2, baseY - 9, cx, baseY - 12);
+          flameCtx.bezierCurveTo(cx + 3.2, baseY - 9, cx + 4.0, baseY - 4, cx, baseY - 2);
+          flameCtx.closePath();
+          flameCtx.fill();
+          flameSparks.length = 0;
+          return;
+        }
+
+        // Intensity ramps smoothly as streak climbs (goes wild at 10, 20, 30+)
+        const intensity = Math.min(0.45 + Math.log1p(s) * 0.42, 2.2);
+        const speed = 2.8 + Math.min(s, 35) * 0.5;
+        const swayAmp = Math.min(1.8 + s * 0.28, 7.8);
+
+        // Soft violet aura behind flame
+        const auraR = 10 + intensity * 9;
+        const aura = flameCtx.createRadialGradient(cx, baseY - 10, 1, cx, baseY - 10, auraR);
+        aura.addColorStop(0, s === 0 ? 'rgba(139, 92, 246, 0.22)' : `rgba(168, 85, 247, ${Math.min(0.32 + intensity * 0.22, 0.72)})`);
+        aura.addColorStop(1, 'rgba(139, 92, 246, 0)');
+        flameCtx.fillStyle = aura;
+        flameCtx.beginPath();
+        flameCtx.arc(cx, baseY - 10, auraR, 0, Math.PI * 2);
+        flameCtx.fill();
+
+        // Draw multi-layered dancing flame tongues
+        const layers = s >= 10 ? 4 : s >= 3 ? 3 : 2;
+        for (let i = 0; i < layers; i++) {
+          const frac = i / Math.max(1, layers - 1);
+          const phase = tSec * speed + i * 1.7;
+          const flicker = Math.sin(phase * 1.9) * 0.12 + Math.cos(phase * 3.1) * 0.08;
+          const flameH = (14 + intensity * 12.5) * (1 - frac * 0.36) * (1 + flicker);
+          const flameW = (8.5 + intensity * 3.4) * (1 - frac * 0.34);
+          const tipX = cx + Math.sin(phase) * swayAmp * (0.55 + frac * 0.45);
+          const tipY = baseY - flameH;
+
+          const grad = flameCtx.createLinearGradient(cx, baseY, tipX, tipY);
+          if (i === 0) {
+            grad.addColorStop(0, s === 0 ? '#4C1D95' : '#6D28D9');
+            grad.addColorStop(0.55, s === 0 ? '#6D28D9' : '#9333EA');
+            grad.addColorStop(1, s === 0 ? 'rgba(168, 85, 247, 0.5)' : 'rgba(216, 180, 254, 0.85)');
+          } else if (i === layers - 1) {
+            grad.addColorStop(0, s === 0 ? '#A78BFA' : '#E9D5FF');
+            grad.addColorStop(0.65, '#FFFFFF');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0.75)');
+          } else {
+            grad.addColorStop(0, '#9333EA');
+            grad.addColorStop(0.6, '#C084FC');
+            grad.addColorStop(1, 'rgba(243, 232, 255, 0.9)');
+          }
+
+          flameCtx.fillStyle = grad;
+          flameCtx.beginPath();
+          flameCtx.moveTo(cx, baseY);
+          flameCtx.bezierCurveTo(
+            cx - flameW, baseY - flameH * 0.16,
+            cx - flameW * 0.78, baseY - flameH * 0.62,
+            tipX, tipY
+          );
+          flameCtx.bezierCurveTo(
+            cx + flameW * 0.78, baseY - flameH * 0.62,
+            cx + flameW, baseY - flameH * 0.16,
+            cx, baseY
+          );
+          flameCtx.closePath();
+          flameCtx.fill();
+        }
+
+        // Extra wild side-licks at higher streaks (streak >= 5)
+        if (s >= 5) {
+          const lickCount = s >= 20 ? 3 : 2;
+          for (let k = 0; k < lickCount; k++) {
+            const side = k % 2 === 0 ? -1 : 1;
+            const p = tSec * (speed * 1.25) + k * 2.4;
+            const lh = 9 + Math.min(s, 30) * 0.42 + Math.sin(p * 2.2) * 3.5;
+            const lx = cx + side * (5 + Math.sin(p) * 3.2);
+            const ly = baseY - lh;
+            flameCtx.fillStyle = 'rgba(192, 132, 252, 0.65)';
+            flameCtx.beginPath();
+            flameCtx.moveTo(cx + side * 4, baseY - 4);
+            flameCtx.quadraticCurveTo(lx + side * 4, baseY - lh * 0.55, lx, ly);
+            flameCtx.quadraticCurveTo(cx + side * 1, baseY - lh * 0.45, cx + side * 4, baseY - 4);
+            flameCtx.fill();
+          }
+        }
+
+        // Rising purple sparks proportional to streak
+        const spawnChance = s === 0 ? 0 : Math.min(0.08 + s * 0.032, 0.85);
+        if (Math.random() < spawnChance && flameSparks.length < 28) {
+          flameSparks.push({
+            x: cx + (Math.random() - 0.5) * (8 + intensity * 6),
+            y: baseY - 10 - Math.random() * 10,
+            vx: (Math.random() - 0.5) * (0.45 + intensity * 0.4),
+            vy: -(0.7 + Math.random() * (0.8 + intensity * 0.7)),
+            r: 0.9 + Math.random() * 1.4,
+            alpha: 0.95,
+            decay: 0.025 + Math.random() * 0.02,
+            white: Math.random() > 0.55
+          });
+        }
+
+        for (let i = flameSparks.length - 1; i >= 0; i--) {
+          const sp = flameSparks[i];
+          sp.x += sp.vx + Math.sin(tSec * 8 + i) * 0.18;
+          sp.y += sp.vy;
+          sp.alpha -= sp.decay;
+          if (sp.alpha <= 0) {
+            flameSparks.splice(i, 1);
+            continue;
+          }
+          flameCtx.save();
+          flameCtx.globalAlpha = sp.alpha;
+          flameCtx.fillStyle = sp.white ? '#FFFFFF' : '#C084FC';
+          flameCtx.beginPath();
+          flameCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          flameCtx.fill();
+          flameCtx.restore();
+        }
+      }
+
+      // --- WebGL 3D Shaded Coin Renderer (Clean Basic Colors, Realistic Game Lighting) ---
+      const gl = coinCanvas.getContext('webgl', {
+        alpha: true,
+        antialias: true,
+        premultipliedAlpha: true,
+        powerPreference: 'high-performance'
+      });
+
+      let webglReady = false;
+      let glProgram = null;
+      let glUniforms = {};
+      let glIndexCount = 0;
+
+      const VERT_SRC = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec2 aUv;
+        attribute float aFace;
+
+        uniform mat4 uModel;
+        uniform mat4 uProj;
+
+        varying vec3 vWorldPos;
+        varying vec3 vNorm;
+        varying vec2 vUv;
+        varying float vFace;
+
+        void main() {
+          vec4 world = uModel * vec4(aPos, 1.0);
+          vWorldPos = world.xyz;
+          vNorm = normalize(mat3(uModel) * aNorm);
+          vUv = aUv;
+          vFace = aFace;
+          gl_Position = uProj * world;
+        }
+      `;
+
+      const FRAG_SRC = `
+        precision highp float;
+
+        varying vec3 vWorldPos;
+        varying vec3 vNorm;
+        varying vec2 vUv;
+        varying float vFace;
+
+        uniform float uSelectedSide; // 0.0 = heads (cat), 1.0 = tails (star)
+        uniform float uRimFlash;
+
+        // SDF primitives
+        float sdEllipse(vec2 p, vec2 r) {
+          float k0 = length(p / r);
+          float k1 = length(p / (r * r));
+          return k0 * (k0 - 1.0) / max(k1, 0.0001);
+        }
+
+        float sdTriangle(vec2 p, vec2 p0, vec2 p1, vec2 p2) {
+          vec2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
+          vec2 v0 = p - p0, v1 = p - p1, v2 = p - p2;
+          vec2 pq0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+          vec2 pq1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+          vec2 pq2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+          float s = sign(e0.x * e2.y - e0.y * e2.x);
+          vec2 d = min(min(
+            vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+            vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+            vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x))
+          );
+          return -sqrt(d.x) * sign(d.y);
+        }
+
+        float smin(float a, float b, float k) {
+          float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+          return mix(b, a, h) - k * h * (1.0 - h);
+        }
+
+        // Heads Emblem: Minimalistic Cat Face
+        float sdCatFace(vec2 p) {
+          vec2 q = vec2(abs(p.x), p.y);
+          // Smooth rounded cat head
+          float head = sdEllipse(p - vec2(0.0, -0.05), vec2(0.36, 0.30));
+          // Pointed minimalist ears (mirrored via q.x)
+          float ear = sdTriangle(q, vec2(0.09, 0.16), vec2(0.31, 0.39), vec2(0.32, 0.05)) - 0.025;
+          float silhouette = smin(head, ear, 0.045);
+
+          // Minimalist almond/oval eyes cutout
+          float eye = sdEllipse(q - vec2(0.135, -0.02), vec2(0.046, 0.062));
+          // Tiny inverted-triangle nose cutout
+          float nose = sdTriangle(p, vec2(-0.045, -0.105), vec2(0.045, -0.105), vec2(0.0, -0.155)) - 0.008;
+
+          float features = min(eye, nose);
+          return max(silhouette, -features);
+        }
+
+        // Tails Emblem: 4-Point Void Star (unchanged)
+        float sdStar4(vec2 p) {
+          vec2 q = abs(p);
+          float d1 = (q.x + q.y) * 0.7071 - 0.34;
+          float pinch = length(q - vec2(0.42, 0.42)) - 0.38;
+          float star = max(d1, -pinch);
+          float hole = length(p) - 0.085;
+          return max(star, -hole);
+        }
+
+        // Relief heightfield for smooth realistic bevel normals
+        float faceHeight(vec2 uv, float faceSign) {
+          float r = length(uv);
+          float h = 0.0;
+          // Raised outer bevel rim
+          h += smoothstep(0.84, 0.90, r) * 0.65;
+          // Clean recessed inner accent ring
+          float ring = abs(r - 0.76);
+          h += (1.0 - smoothstep(0.007, 0.022, ring)) * 0.22;
+          // Raised minimalist emblem
+          float d = faceSign > 0.0 ? sdCatFace(uv) : sdStar4(uv);
+          h += (1.0 - smoothstep(-0.014, 0.020, d)) * 0.56;
+          return h;
+        }
+
+        void main() {
+          vec3 N = normalize(vNorm);
+          vec3 V = normalize(vec3(0.0, 0.0, 4.6) - vWorldPos);
+
+          // Realistic 3-point studio lighting
+          vec3 L1 = normalize(vec3(-0.52, 0.80, 0.95));
+          vec3 L2 = normalize(vec3(0.76, -0.42, 0.65));
+          vec3 L3 = normalize(vec3(0.0, 0.88, -0.58));
+
+          bool isFace = abs(vFace) > 0.5;
+          bool isVoid = (vFace > 0.5 && uSelectedSide < 0.5) || (vFace < -0.5 && uSelectedSide > 0.5);
+
+          vec3 baseColor;
+          float metallic = 0.82;
+          float roughness = 0.20;
+          vec3 emissive = vec3(0.0);
+
+          if (isFace) {
+            float r = length(vUv);
+
+            // High-precision analytical height gradient for razor-sharp embossed normals
+            float eps = 0.0038;
+            float hc = faceHeight(vUv, vFace);
+            float hx = faceHeight(vUv + vec2(eps, 0.0), vFace);
+            float hy = faceHeight(vUv + vec2(0.0, eps), vFace);
+            vec2 grad = vec2(hx - hc, hy - hc) / eps;
+
+            vec3 upVec = abs(N.y) < 0.98 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            vec3 T = normalize(cross(upVec, N));
+            vec3 B = cross(N, T);
+            N = normalize(N - (T * grad.x + B * grad.y) * 0.088);
+
+            float emblemDist = vFace > 0.0 ? sdCatFace(vUv) : sdStar4(vUv);
+            float emblemMask = 1.0 - smoothstep(-0.0045, 0.0065, emblemDist);
+            float rimMask = smoothstep(0.845, 0.902, r);
+            float ringMask = 1.0 - smoothstep(0.005, 0.014, abs(r - 0.76));
+
+            if (isVoid) {
+              // --- CLEAN PURPLE-WHITE VOID (Basic Smooth Color, No Noise Texture) ---
+              vec3 centerPurple = vec3(0.28, 0.09, 0.58);
+              vec3 edgeVoid = vec3(0.10, 0.04, 0.22);
+              baseColor = mix(centerPurple, edgeVoid, smoothstep(0.0, 0.88, r));
+
+              // Crisp white-violet outer bevel & inner ring
+              baseColor = mix(baseColor, vec3(0.92, 0.88, 0.99), rimMask * 0.86);
+              baseColor = mix(baseColor, vec3(0.96, 0.94, 1.0), ringMask * 0.55);
+
+              // Pure clean white embossed emblem
+              baseColor = mix(baseColor, vec3(0.99, 0.98, 1.0), emblemMask * 0.96);
+              emissive += vec3(0.62, 0.42, 0.95) * emblemMask * 0.14;
+
+              metallic = mix(0.72, 0.92, rimMask + emblemMask * 0.4);
+              roughness = mix(0.18, 0.11, rimMask + emblemMask);
+            } else {
+              // --- CLEAN WHITE-GRAY (Basic Smooth Color, No Grain Texture) ---
+              vec3 centerWhite = vec3(0.88, 0.90, 0.93);
+              vec3 edgeGray = vec3(0.46, 0.49, 0.54);
+              baseColor = mix(centerWhite, edgeGray, smoothstep(0.0, 0.90, r));
+
+              // Clean light-silver outer bevel & subtle inner ring
+              baseColor = mix(baseColor, vec3(0.95, 0.96, 0.98), rimMask * 0.82);
+              baseColor = mix(baseColor, vec3(0.78, 0.80, 0.84), ringMask * 0.55);
+
+              // Clean frosted-white embossed emblem
+              baseColor = mix(baseColor, vec3(0.98, 0.99, 1.0), emblemMask * 0.94);
+
+              metallic = 0.78;
+              roughness = mix(0.24, 0.15, rimMask + emblemMask);
+            }
+          } else {
+            // --- MILLED METALLIC RIM EDGE ---
+            float ridges = sin(vUv.x * 112.0) * 0.5 + 0.5;
+            baseColor = mix(vec3(0.32, 0.31, 0.38), vec3(0.88, 0.87, 0.94), ridges * 0.72);
+            metallic = 0.92;
+            roughness = 0.20;
+          }
+
+          // PBR-inspired glossy lighting & studio reflection
+          float NdotV = max(dot(N, V), 0.001);
+          float NdotL1 = max(dot(N, L1), 0.0);
+          float NdotL2 = max(dot(N, L2), 0.0);
+          float NdotL3 = max(dot(N, L3), 0.0);
+
+          vec3 H1 = normalize(L1 + V);
+          vec3 H2 = normalize(L2 + V);
+          float shininess = mix(140.0, 24.0, roughness);
+          float spec1 = pow(max(dot(N, H1), 0.0), shininess) * 1.25;
+          float spec2 = pow(max(dot(N, H2), 0.0), shininess * 0.65) * 0.45;
+
+          float fresnel = pow(1.0 - NdotV, 3.2);
+          vec3 rimTint = isVoid ? vec3(0.88, 0.74, 1.0) : vec3(0.94, 0.96, 1.0);
+
+          vec3 R = reflect(-V, N);
+          float envBand = smoothstep(-0.32, 0.68, R.y);
+          vec3 envColor = isVoid
+            ? mix(vec3(0.08, 0.04, 0.16), vec3(0.82, 0.72, 1.0), envBand)
+            : mix(vec3(0.20, 0.22, 0.26), vec3(0.96, 0.98, 1.0), envBand);
+
+          vec3 diffuse = baseColor * (0.30 + NdotL1 * 0.70 + NdotL2 * 0.28 + NdotL3 * 0.16);
+          vec3 specular = mix(vec3(1.0), baseColor, metallic * 0.4) * (spec1 + spec2);
+          vec3 envReflect = envColor * (0.14 + fresnel * 0.48) * metallic;
+
+          vec3 col = diffuse + specular + envReflect + rimTint * fresnel * (isVoid ? 0.40 : 0.20) + emissive;
+          // Crisp landing rim flash
+          col += rimTint * uRimFlash * (0.28 + fresnel * 0.85);
+
+          // Filmic tone curve
+          col = col / (col + vec3(0.54)) * 1.42;
+          col = pow(max(col, 0.0), vec3(0.95));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      function buildCoinGeometry() {
+        const segs = 180;
+        const R = 1.0;
+        const innerR = 0.94;
+        const H = 0.088;
+        const bevelH = 0.066;
+
+        const positions = [];
+        const normals = [];
+        const uvs = [];
+        const faces = [];
+        const indices = [];
+
+        function pushVert(px, py, pz, nx, ny, nz, u, v, f) {
+          positions.push(px, py, pz);
+          normals.push(nx, ny, nz);
+          uvs.push(u, v);
+          faces.push(f);
+          return positions.length / 3 - 1;
+        }
+
+        function addFace(sign) {
+          const centerIdx = pushVert(0, 0, sign * H, 0, 0, sign, 0, 0, sign);
+          const innerRing = [];
+          const outerRing = [];
+
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            const ca = Math.cos(a);
+            const sa = Math.sin(a);
+            const uvX = ca * innerR;
+            const uvY = sign > 0 ? sa * innerR : -sa * innerR;
+            innerRing.push(pushVert(ca * innerR, sa * innerR, sign * H, 0, 0, sign, uvX, uvY, sign));
+
+            const bnx = ca * 0.42;
+            const bny = sa * 0.42;
+            const bnz = sign * 0.907;
+            const bUvX = ca * R;
+            const bUvY = sign > 0 ? sa * R : -sa * R;
+            outerRing.push(pushVert(ca * R, sa * R, sign * bevelH, bnx, bny, bnz, bUvX, bUvY, sign));
+          }
+
+          for (let i = 0; i < segs; i++) {
+            if (sign > 0) {
+              indices.push(centerIdx, innerRing[i], innerRing[i + 1]);
+              indices.push(innerRing[i], outerRing[i], outerRing[i + 1]);
+              indices.push(innerRing[i], outerRing[i + 1], innerRing[i + 1]);
+            } else {
+              indices.push(centerIdx, innerRing[i + 1], innerRing[i]);
+              indices.push(innerRing[i], outerRing[i + 1], outerRing[i]);
+              indices.push(innerRing[i], innerRing[i + 1], outerRing[i + 1]);
+            }
+          }
+        }
+
+        addFace(1.0);
+        addFace(-1.0);
+
+        const rimTop = [];
+        const rimBot = [];
+        for (let i = 0; i <= segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+          rimTop.push(pushVert(ca * R, sa * R, bevelH, ca, sa, 0, a, 1, 0));
+          rimBot.push(pushVert(ca * R, sa * R, -bevelH, ca, sa, 0, a, 0, 0));
+        }
+
+        for (let i = 0; i < segs; i++) {
+          indices.push(rimTop[i], rimBot[i], rimBot[i + 1]);
+          indices.push(rimTop[i], rimBot[i + 1], rimTop[i + 1]);
+        }
+
+        return {
+          positions: new Float32Array(positions),
+          normals: new Float32Array(normals),
+          uvs: new Float32Array(uvs),
+          faces: new Float32Array(faces),
+          indices: new Uint16Array(indices)
+        };
+      }
+
+      function initWebGL() {
+        if (!gl) return;
+        const vs = compileShader(gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compileShader(gl.FRAGMENT_SHADER, FRAG_SRC);
+        if (!vs || !fs) return;
+
+        glProgram = gl.createProgram();
+        gl.attachShader(glProgram, vs);
+        gl.attachShader(glProgram, fs);
+        gl.linkProgram(glProgram);
+        if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS)) return;
+
+        gl.useProgram(glProgram);
+
+        const geo = buildCoinGeometry();
+        glIndexCount = geo.indices.length;
+
+        function bindAttr(name, data, size) {
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(glProgram, name);
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+        }
+
+        bindAttr('aPos', geo.positions, 3);
+        bindAttr('aNorm', geo.normals, 3);
+        bindAttr('aUv', geo.uvs, 2);
+        bindAttr('aFace', geo.faces, 1);
+
+        const idxBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geo.indices, gl.STATIC_DRAW);
+
+        glUniforms = {
+          uModel: gl.getUniformLocation(glProgram, 'uModel'),
+          uProj: gl.getUniformLocation(glProgram, 'uProj'),
+          uSelectedSide: gl.getUniformLocation(glProgram, 'uSelectedSide'),
+          uRimFlash: gl.getUniformLocation(glProgram, 'uRimFlash')
+        };
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.CULL_FACE);
+        gl.clearColor(0, 0, 0, 0);
+        webglReady = true;
+      }
+
+      function makePerspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad / 2);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      }
+
+      function makeModelMatrix(rx, ry, rz, tx, ty, tz, s) {
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const cz = Math.cos(rz), sz = Math.sin(rz);
+
+        const m00 = cy * cz;
+        const m01 = cz * sx * sy - cx * sz;
+        const m02 = cx * cz * sy + sx * sz;
+
+        const m10 = cy * sz;
+        const m11 = cx * cz + sx * sy * sz;
+        const m12 = cx * sy * sz - cz * sx;
+
+        const m20 = -sy;
+        const m21 = cy * sx;
+        const m22 = cx * cy;
+
+        return new Float32Array([
+          m00 * s, m10 * s, m20 * s, 0,
+          m01 * s, m11 * s, m21 * s, 0,
+          m02 * s, m12 * s, m22 * s, 0,
+          tx,      ty,      tz,      1
+        ]);
+      }
+
+      function resizeCoinCanvas() {
+        const rect = coinTrigger.getBoundingClientRect();
+        const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+        const w = Math.max(1, Math.floor(rect.width * dpr));
+        const h = Math.max(1, Math.floor(rect.height * dpr));
+        if (coinCanvas.width !== w || coinCanvas.height !== h) {
+          coinCanvas.width = w;
+          coinCanvas.height = h;
+        }
+        if (webglReady && gl) {
+          gl.viewport(0, 0, w, h);
+        }
+      }
+
+      // --- Fullscreen FX Canvas (Impact Bursts + Streak 30+ Void Ascension Background) ---
+      let particles = [];
+      let ripples = [];
+      let bgEmbers = [];
+
+      function resizeFxCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.floor(window.innerWidth * dpr);
+        fxCanvas.height = Math.floor(window.innerHeight * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function spawnBurst(isWin, streakCount) {
+        const rect = coinTrigger.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        ripples.push({
+          x: cx,
+          y: cy,
+          radius: rect.width * 0.26,
+          maxRadius: rect.width * (isWin ? 0.72 : 0.46),
+          alpha: isWin ? 0.65 : 0.25,
+          lineWidth: isWin ? 2.4 : 1.4,
+          color: isWin ? '#D8B4FE' : 'rgba(226, 232, 240, 0.45)'
+        });
+
+        if (isWin) {
+          const count = Math.min(18 + streakCount * 4, 54);
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+            const speed = 2.8 + Math.random() * (4.4 + Math.min(streakCount, 8) * 0.5);
+            particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.6,
+              size: 1.8 + Math.random() * 2.8,
+              alpha: 1,
+              decay: 0.022 + Math.random() * 0.018,
+              color: Math.random() > 0.38 ? '#C084FC' : '#FFFFFF'
+            });
+          }
+        }
+      }
+
+      function renderFxCanvas(tSec) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        fxCtx.clearRect(0, 0, w, h);
+
+        // --- PROGRESSIVE 0 -> 30 FLAME-DRIVEN VOID BACKGROUND ---
+        const streakNorm = Math.min(state.streak / 30, 1);
+        if (state.streak > 0) {
+          const cx = w * 0.5;
+          const cy = h * 0.48;
+          const maxR = Math.max(w, h) * 0.65;
+
+          // Subtle breathing core pulse that grows from streak 1 -> 30
+          const pulse = 0.85 + Math.sin(tSec * (1.4 + streakNorm * 2.2)) * 0.15;
+          const coreGrad = fxCtx.createRadialGradient(cx, cy, 10, cx, cy, maxR * (0.35 + streakNorm * 0.45));
+          coreGrad.addColorStop(0, `rgba(147, 51, 234, ${(0.04 + streakNorm * 0.16) * pulse})`);
+          coreGrad.addColorStop(0.55, `rgba(126, 34, 206, ${(0.015 + streakNorm * 0.065) * pulse})`);
+          coreGrad.addColorStop(1, 'rgba(7, 6, 12, 0)');
+          fxCtx.fillStyle = coreGrad;
+          fxCtx.fillRect(0, 0, w, h);
+
+          // Void aurora beams fade in smoothly from streak 8 -> 30
+          if (state.streak >= 8) {
+            const beamStrength = Math.min((state.streak - 7) / 23, 1);
+            fxCtx.save();
+            fxCtx.translate(cx, cy);
+            fxCtx.rotate(tSec * (0.07 + beamStrength * 0.11));
+            for (let i = 0; i < 6; i++) {
+              fxCtx.rotate(Math.PI / 3);
+              const beamGrad = fxCtx.createLinearGradient(0, 0, maxR, 0);
+              beamGrad.addColorStop(0, `rgba(168, 85, 247, ${(0.16 * beamStrength).toFixed(3)})`);
+              beamGrad.addColorStop(0.5, `rgba(233, 213, 255, ${(0.07 * beamStrength).toFixed(3)})`);
+              beamGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+              fxCtx.fillStyle = beamGrad;
+              fxCtx.beginPath();
+              fxCtx.moveTo(0, 0);
+              fxCtx.lineTo(maxR, -maxR * (0.07 + beamStrength * 0.05));
+              fxCtx.lineTo(maxR, maxR * (0.07 + beamStrength * 0.05));
+              fxCtx.closePath();
+              fxCtx.fill();
+            }
+            fxCtx.restore();
+          }
+
+          // Concentric void energy rings fade in smoothly from streak 4 -> 30
+          if (state.streak >= 4) {
+            const ringStrength = Math.min((state.streak - 3) / 27, 1);
+            const ringCount = state.streak >= 18 ? 3 : 2;
+            for (let rIdx = 0; rIdx < ringCount; rIdx++) {
+              const prog = (tSec * (0.20 + ringStrength * 0.16) + rIdx / ringCount) % 1;
+              const rad = 70 + prog * maxR * (0.55 + ringStrength * 0.35);
+              const alpha = Math.sin(prog * Math.PI) * (0.06 + ringStrength * 0.18);
+              fxCtx.save();
+              fxCtx.beginPath();
+              fxCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+              fxCtx.strokeStyle = rIdx % 2 === 0 ? '#C084FC' : '#F3E8FF';
+              fxCtx.globalAlpha = alpha;
+              fxCtx.lineWidth = 1.1 + ringStrength * 0.6;
+              fxCtx.stroke();
+              fxCtx.restore();
+            }
+          }
+
+          // Rising void embers scale smoothly from streak 1 -> 30
+          const maxEmbers = Math.round(4 + streakNorm * 76);
+          const spawnRate = 0.04 + streakNorm * 0.64;
+          if (bgEmbers.length < maxEmbers && Math.random() < spawnRate) {
+            bgEmbers.push({
+              x: Math.random() * w,
+              y: h + 10,
+              vx: (Math.random() - 0.5) * (0.28 + streakNorm * 0.52),
+              vy: -(0.55 + streakNorm * 0.9 + Math.random() * (0.7 + streakNorm * 1.5)),
+              r: 0.9 + Math.random() * (1.1 + streakNorm * 1.6),
+              alpha: 0.18 + streakNorm * 0.25 + Math.random() * (0.22 + streakNorm * 0.35),
+              white: Math.random() > (0.78 - streakNorm * 0.2)
+            });
+          }
+        }
+
+        for (let i = bgEmbers.length - 1; i >= 0; i--) {
+          const e = bgEmbers[i];
+          e.x += e.vx + Math.sin(tSec * 2.2 + i) * 0.35;
+          e.y += e.vy;
+          if (e.y < -16) {
+            bgEmbers.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = e.alpha;
+          fxCtx.fillStyle = e.white ? '#FFFFFF' : '#C084FC';
+          fxCtx.beginPath();
+          fxCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.restore();
+        }
+
+        // Landing ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.radius += (r.maxRadius - r.radius) * 0.19;
+          r.alpha *= 0.87;
+          if (r.alpha < 0.015) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.beginPath();
+          fxCtx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          fxCtx.strokeStyle = r.color;
+          fxCtx.globalAlpha = r.alpha;
+          fxCtx.lineWidth = r.lineWidth;
+          fxCtx.stroke();
+          fxCtx.restore();
+        }
+
+        // Landing sparks
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.93;
+          p.vy = p.vy * 0.93 + 0.08;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = p.alpha;
+          fxCtx.fillStyle = p.color;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.restore();
+        }
+      }
+
+      // --- UI Helpers ---
+      function updateGlow(isVoidHighlight) {
+        const norm = Math.min(state.streak / 30, 1);
+        let glow;
+        if (isVoidHighlight || state.streak > 0) {
+          const alpha = 0.13 + norm * 0.22;
+          glow = `rgba(155, 89, 246, ${alpha.toFixed(3)})`;
+        } else {
+          glow = 'rgba(203, 213, 225, 0.08)';
+        }
+        ambientGlow.style.setProperty('--active-glow', glow);
+      }
+
+      function updateStreakUI(animType) {
+        streakValueEl.textContent = String(state.streak);
+        streakCounter.classList.toggle('inferno', state.streak >= 10);
+        streakCounter.classList.remove('pop', 'shake');
+        if (animType) {
+          void streakCounter.offsetWidth;
+          streakCounter.classList.add(animType);
+        }
+      }
+
+      function updateCircleButtonUI(animate) {
+        const isHeads = state.selectedSide === 'heads';
+        iconCat.style.display = isHeads ? 'block' : 'none';
+        iconStar.style.display = isHeads ? 'none' : 'block';
+        if (animate) {
+          sideCircleBtn.classList.remove('pop-icon');
+          void sideCircleBtn.offsetWidth;
+          sideCircleBtn.classList.add('pop-icon');
+        }
+      }
+
+      // --- Realistic, Juicy, High-Precision Animation Curves ---
+      let activeAnim = null;
+
+      function easeOutBack(t) {
+        const c1 = 1.35;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      function toggleSelectedSide() {
+        if (state.isFlipping) return;
+        const nextSide = state.selectedSide === 'heads' ? 'tails' : 'heads';
+        state.selectedSide = nextSide;
+        autoSave();
+        updateCircleButtonUI(true);
+        updateGlow(true);
+        playSwitchSfx();
+
+        const targetMod = nextSide === 'heads' ? 0 : Math.PI;
+        const norm = ((state.rotX % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        let delta = targetMod - norm;
+        if (delta <= -Math.PI) delta += Math.PI * 2;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (Math.abs(delta) < 0.01) delta = 0;
+
+        if (delta !== 0) {
+          state.isSwitching = true;
+          const startRotX = state.rotX;
+          const endRotX = startRotX + delta;
+          const startTime = performance.now();
+          const duration = 310;
+
+          activeAnim = {
+            type: 'switch',
+            update(now) {
+              const t = Math.min((now - startTime) / duration, 1);
+              const e = easeOutBack(t);
+              state.rotX = startRotX + (endRotX - startRotX) * e;
+              state.scale = 1 + Math.sin(t * Math.PI) * 0.075;
+              if (t >= 1) {
+                state.rotX = endRotX;
+                state.scale = 1;
+                state.currentFace = nextSide;
+                state.isSwitching = false;
+                activeAnim = null;
+              }
+            }
+          };
+        }
+      }
+
+      function flipCoin() {
+        if (state.isFlipping) return;
+        state.isFlipping = true;
+        state.isSwitching = false;
+        state.hasFlippedOnce = true;
+        idleRing.classList.add('hidden');
+
+        // Crypto-fair 50/50 outcome
+        const randArray = new Uint32Array(1);
+        let outcome;
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(randArray);
+          outcome = randArray[0] % 2 === 0 ? 'heads' : 'tails';
+        } else {
+          outcome = Math.random() < 0.5 ? 'heads' : 'tails';
+        }
+
+        if (navigator.vibrate) {
+          try { navigator.vibrate(10); } catch (_) {}
+        }
+        playFlickSfx();
+
+        statusSub.className = 'status-sub';
+        statusSub.textContent = '';
+
+        const startRotX = state.rotX;
+        const twoPi = Math.PI * 2;
+        // Solpot-style high-speed spin that decelerates smoothly with suspense right into the winning face
+        const fullSpins = 7 + Math.floor(Math.random() * 2);
+        const norm = ((startRotX % twoPi) + twoPi) % twoPi;
+        const targetMod = outcome === 'heads' ? 0 : Math.PI;
+        const deltaToTarget = (targetMod - norm + twoPi) % twoPi;
+        const totalDeltaX = fullSpins * twoPi + deltaToTarget;
+        const endRotX = startRotX + totalDeltaX;
+
+        const duration = 1240; // Solpot-style dramatic spin-up + suspenseful deceleration lock-in
+        const maxLift = 0.24;  // Clean centered lift so the coin never clips the canvas
+        const wobbleDir = Math.random() < 0.5 ? 1 : -1;
+        const startTime = performance.now();
+        let lastHalfTurn = Math.floor(startRotX / Math.PI);
+        let landTriggered = false;
+
+        activeAnim = {
+          type: 'flip',
+          update(now) {
+            const t = Math.min((now - startTime) / duration, 1);
+
+            // Solpot signature curve: explosive launch -> long suspenseful ease-out glide -> crisp snap-lock
+            let lift = 0;
+            let zoom = 1;
+            let rotProgress = 0;
+
+            if (t < 0.90) {
+              const p = t / 0.90;
+              // Steep cubic/quartic deceleration so the final reveal turn slows smoothly into focus
+              rotProgress = 1 - Math.pow(1 - p, 3.6);
+              // Smooth camera-forward swell (Solpot zoom-in at peak spin, settles back as it locks)
+              const arc = Math.sin(p * Math.PI);
+              lift = Math.pow(arc, 0.85) * maxLift;
+              zoom = 1 + arc * 0.22;
+            } else {
+              if (!landTriggered) {
+                landTriggered = true;
+                const isWin = outcome === state.selectedSide;
+
+                if (isWin) {
+                  state.streak += 1;
+                  updateStreakUI('pop');
+                  if (state.streak >= 2) {
+                    const odds = Math.pow(2, state.streak);
+                    statusSub.className = 'status-sub hot';
+                    statusSub.textContent = `1 in ${odds.toLocaleString()}`;
+                  }
+                } else {
+                  const hadStreak = state.streak > 0;
+                  state.streak = 0;
+                  updateStreakUI(hadStreak ? 'shake' : null);
+                }
+                autoSave();
+
+                state.rimFlash = isWin ? 1.0 : 0.35;
+                state.stageKickVel = isWin ? 4.4 : 2.8;
+                updateGlow(isWin);
+                playLandSfx(isWin, state.streak);
+                spawnBurst(isWin, state.streak);
+
+                if (navigator.vibrate) {
+                  try { navigator.vibrate(isWin ? [12, 24, 16] : 18); } catch (_) {}
+                }
+              }
+
+              // Tight magnetic snap-settle punch on lock-in
+              const b = (t - 0.90) / 0.10;
+              zoom = 1 + Math.sin(b * Math.PI) * 0.055;
+              lift = 0;
+              rotProgress = 1;
+            }
+
+            state.rotX = startRotX + totalDeltaX * rotProgress;
+
+            // Crisp air-slice flutter synced to coin rotations
+            const currentHalfTurn = Math.floor(state.rotX / Math.PI);
+            if (currentHalfTurn > lastHalfTurn && t < 0.84) {
+              lastHalfTurn = currentHalfTurn;
+              playSpinFlutter(1 - t);
+            }
+
+            state.posY = lift;
+            state.scale = zoom;
+            // Subtle Solpot-like gyro tilt that levels out cleanly before reveal
+            const airFade = t < 0.90 ? Math.sin((t / 0.90) * Math.PI) * (1 - t * 0.65) : 0;
+            state.rotY = Math.sin(t * Math.PI * 2.0) * 0.18 * airFade * wobbleDir;
+            state.rotZ = Math.sin(t * Math.PI) * 0.07 * airFade * wobbleDir;
+
+            const heightRatio = Math.min(lift / maxLift, 1);
+            const shadowScale = 1 - heightRatio * 0.34;
+            const shadowOpacity = 0.82 - heightRatio * 0.44;
+            coinShadow.style.transform = `scale(${shadowScale.toFixed(3)})`;
+            coinShadow.style.opacity = shadowOpacity.toFixed(3);
+
+            if (t >= 1) {
+              state.rotX = endRotX;
+              state.rotY = 0;
+              state.rotZ = 0;
+              state.posY = 0;
+              state.scale = 1;
+              state.currentFace = outcome;
+              state.isFlipping = false;
+              activeAnim = null;
+
+              coinShadow.style.transform = 'scale(1)';
+              coinShadow.style.opacity = '0.82';
+            }
+          }
+        };
+      }
+
+      // --- Main 60-120fps Render Loop ---
+      let mainRafId = null;
+
+      function renderLoop(now) {
+        if (activeAnim) {
+          activeAnim.update(now);
+        }
+
+        // Smooth spring interpolation for thumb-cock press & landing recoil
+        state.pressCurrent += (state.pressTarget - state.pressCurrent) * 0.32;
+        state.rimFlash *= 0.88;
+
+        // Damped spring for tactile stage impact recoil
+        state.stageKick += state.stageKickVel;
+        state.stageKickVel = state.stageKickVel * 0.62 - state.stageKick * 0.34;
+        if (Math.abs(state.stageKick) < 0.04 && Math.abs(state.stageKickVel) < 0.04) {
+          state.stageKick = 0;
+          state.stageKickVel = 0;
+        }
+        stageEl.style.transform = state.stageKick !== 0
+          ? `translate3d(0, ${state.stageKick.toFixed(2)}px, 0)`
+          : '';
+
+        const tSec = now * 0.001;
+        const idleFloatY = (!state.isFlipping && !state.isSwitching) ? Math.sin(tSec * 2.2) * 0.02 : 0;
+        const idleTiltX = (!state.isFlipping && !state.isSwitching) ? Math.sin(tSec * 1.4) * 0.055 : 0;
+        const idleTiltY = (!state.isFlipping && !state.isSwitching) ? Math.cos(tSec * 1.1) * 0.08 : 0;
+
+        if (webglReady) {
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          const aspect = coinCanvas.width / Math.max(1, coinCanvas.height);
+          const proj = makePerspective(0.68, aspect, 0.1, 20.0);
+
+          const pressScale = 1 - state.pressCurrent * 0.065;
+          const pressDrop = -state.pressCurrent * 0.055;
+          const pressTiltX = -state.pressCurrent * 0.22; // cocks coin back under thumb
+
+          const model = makeModelMatrix(
+            state.rotX + idleTiltX + pressTiltX,
+            state.rotY + idleTiltY,
+            state.rotZ,
+            0,
+            state.posY + idleFloatY + pressDrop,
+            -4.15,
+            state.scale * pressScale
+          );
+
+          gl.uniformMatrix4fv(glUniforms.uProj, false, proj);
+          gl.uniformMatrix4fv(glUniforms.uModel, false, model);
+          gl.uniform1f(glUniforms.uSelectedSide, state.selectedSide === 'heads' ? 0.0 : 1.0);
+          gl.uniform1f(glUniforms.uRimFlash, state.rimFlash);
+
+          gl.drawElements(gl.TRIANGLES, glIndexCount, gl.UNSIGNED_SHORT, 0);
+        }
+
+        drawPurpleFlame(tSec);
+        renderFxCanvas(tSec);
+
+        mainRafId = requestAnimationFrame(renderLoop);
+      }
+
+      // --- Event Listeners ---
+      coinTrigger.addEventListener('pointerdown', () => {
+        if (!state.isFlipping) {
+          state.pressTarget = 1;
+          playPressTick();
+        }
+      });
+
+      function releasePress() {
+        state.pressTarget = 0;
+      }
+
+      coinTrigger.addEventListener('pointerup', releasePress);
+      coinTrigger.addEventListener('pointercancel', releasePress);
+      coinTrigger.addEventListener('pointerleave', releasePress);
+
+      coinTrigger.addEventListener('click', () => {
+        state.pressTarget = 0;
+        flipCoin();
+      });
+
+      sideCircleBtn.addEventListener('click', toggleSelectedSide);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.activeElement !== coinTrigger && document.activeElement !== sideCircleBtn) {
+          e.preventDefault();
+          flipCoin();
+        }
+      });
+
+      function handleResize() {
+        resizeCoinCanvas();
+        resizeFxCanvas();
+        resizeFlameCanvas();
+      }
+
+      window.addEventListener('resize', handleResize);
+      window.addEventListener('load', () => {
+        handleResize();
+        updateStreakUI(null);
+        updateCircleButtonUI(false);
+        updateGlow(true);
+        if (!mainRafId) {
+          mainRafId = requestAnimationFrame(renderLoop);
+        }
+      });
+
+      initWebGL();
+      handleResize();
+      updateStreakUI(null);
+      updateCircleButtonUI(false);
+      updateGlow(true);
+      if (!mainRafId) {
+        mainRafId = requestAnimationFrame(renderLoop);
+      }
+    })();
+  </script>
+</body>
+</html>
