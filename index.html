@@ -11,8 +11,8 @@
     :root {
       --bg-base: #07060C;
       --text-primary: #F8FAFC;
-      --text-secondary: rgba(248, 250, 252, 0.54);
-      --text-muted: rgba(248, 250, 252, 0.34);
+      --text-secondary: rgba(248, 250, 252, 0.58);
+      --text-muted: rgba(248, 250, 252, 0.36);
       --coin-stage-size: clamp(280px, 76vw, 360px);
     }
 
@@ -37,7 +37,6 @@
       touch-action: manipulation;
     }
 
-    /* Fullscreen FX canvas (particles, spin arcs, streak 30+ void ascension background) */
     #fx-canvas {
       position: fixed;
       inset: 0;
@@ -68,7 +67,6 @@
       z-index: 0;
     }
 
-    /* Main app shell with iPhone 16 safe areas */
     .app {
       position: relative;
       z-index: 2;
@@ -86,21 +84,28 @@
         calc(env(safe-area-inset-left, 20px) + 20px);
     }
 
-    /* Top Bar — Streak Flame + Number Only (Top Left) */
     .top-bar {
       width: 100%;
       max-width: 440px;
       display: flex;
       align-items: center;
       justify-content: center;
+      position: relative;
+      z-index: 70;
     }
 
     .streak-counter {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px 4px 4px;
-      transition: transform 0.2s cubic-bezier(0.22, 1.5, 0.36, 1);
+      padding: 4px 12px 4px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1.5, 0.36, 1), background 0.2s ease;
+    }
+
+    .streak-counter:active {
+      transform: scale(0.94);
     }
 
     .streak-counter.pop {
@@ -147,7 +152,6 @@
       text-shadow: 0 0 16px rgba(216, 180, 254, 0.95), 0 0 32px rgba(147, 51, 234, 0.85);
     }
 
-    /* Center Stage */
     .stage {
       flex: 1;
       width: 100%;
@@ -210,7 +214,6 @@
       animation: none;
     }
 
-    /* Dynamic Ground Shadow */
     .coin-shadow {
       width: 162px;
       height: 22px;
@@ -222,13 +225,14 @@
       pointer-events: none;
     }
 
-    /* Ultra-minimal fleeting feedback line */
     .status-area {
-      height: 36px;
+      min-height: 46px;
       margin-top: 14px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 4px;
       text-align: center;
     }
 
@@ -240,18 +244,46 @@
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
       transition: opacity 0.25s ease, color 0.25s ease;
+      min-height: 15px;
     }
 
     .status-sub.hot {
-      color: rgba(233, 213, 255, 0.78);
+      color: rgba(233, 213, 255, 0.82);
     }
 
-    /* Bottom Circular Face-Switcher Button (No Text) */
+    .bet-result {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+      min-height: 18px;
+      opacity: 0;
+      transform: translateY(4px) scale(0.94);
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1.5, 0.36, 1);
+    }
+
+    .bet-result.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .bet-result.win {
+      color: #4ADE80;
+      text-shadow: 0 0 14px rgba(74, 222, 128, 0.45);
+    }
+
+    .bet-result.lose {
+      color: #F87171;
+      text-shadow: 0 0 14px rgba(248, 113, 113, 0.45);
+    }
+
     .bottom-bar {
       width: 100%;
       display: flex;
       justify-content: center;
       padding-bottom: 4px;
+      position: relative;
+      z-index: 10;
     }
 
     .side-circle-btn {
@@ -271,7 +303,33 @@
         0 0 22px rgba(147, 51, 234, 0.26),
         inset 0 1.5px 2px rgba(255, 255, 255, 0.28),
         inset 0 -3px 6px rgba(10, 4, 24, 0.55);
-      transition: transform 0.16s cubic-bezier(0.22, 1.5, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+      transition: transform 0.18s cubic-bezier(0.22, 1.5, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .side-circle-btn::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid rgba(216, 180, 254, 0.65);
+      opacity: 0;
+      transform: scale(0.86);
+      pointer-events: none;
+      transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease;
+    }
+
+    .side-circle-btn.holding {
+      transform: scale(0.92);
+      border-color: rgba(245, 243, 255, 0.85);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.55),
+        0 0 32px rgba(192, 132, 252, 0.62),
+        inset 0 1.5px 3px rgba(255, 255, 255, 0.45);
+    }
+
+    .side-circle-btn.holding::after {
+      opacity: 1;
+      transform: scale(1.12);
     }
 
     .side-circle-btn:hover {
@@ -301,6 +359,651 @@
       0% { transform: scale(0.65) rotate(-14deg); }
       100% { transform: scale(1) rotate(0deg); }
     }
+
+    .glass-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding:
+        calc(env(safe-area-inset-top, 16px) + 20px)
+        18px
+        calc(env(safe-area-inset-bottom, 20px) + 26px)
+        18px;
+      background: rgba(5, 4, 10, 0.48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .glass-sheet {
+      width: 100%;
+      max-width: 380px;
+      border-radius: 30px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(192, 132, 252, 0.09) 42%, rgba(20, 14, 38, 0.56) 100%);
+      backdrop-filter: blur(34px) saturate(195%);
+      -webkit-backdrop-filter: blur(34px) saturate(195%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.65),
+        0 0 42px rgba(147, 51, 234, 0.22),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+      transform: translateY(34px) scale(0.92);
+      opacity: 0;
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1.28, 0.36, 1),
+        opacity 0.28s ease;
+    }
+
+    .glass-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 56%);
+      pointer-events: none;
+    }
+
+    .glass-overlay.open .glass-sheet {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .glass-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      margin: 0 auto 16px auto;
+    }
+
+    .glass-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .glass-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .glass-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28);
+      transition: transform 0.16s cubic-bezier(0.22, 1.5, 0.36, 1), background 0.2s ease;
+    }
+
+    .glass-icon-btn:active {
+      transform: scale(0.88);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .glass-view {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+      animation: viewIn 0.28s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+
+    .glass-view.active {
+      display: flex;
+    }
+
+    @keyframes viewIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .glass-option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.26),
+        0 8px 20px rgba(0, 0, 0, 0.22);
+      color: #FFFFFF;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.18s cubic-bezier(0.22, 1.5, 0.36, 1), background 0.22s ease, border-color 0.22s ease;
+    }
+
+    .glass-option:hover {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(192, 132, 252, 0.12));
+      border-color: rgba(233, 213, 255, 0.38);
+    }
+
+    .glass-option:active {
+      transform: scale(0.96);
+    }
+
+    .glass-option-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .glass-option-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .glass-option-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .glass-chevron {
+      font-size: 18px;
+      color: rgba(255, 255, 255, 0.65);
+      line-height: 1;
+    }
+
+    .balance-card {
+      padding: 18px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(168, 85, 247, 0.18), rgba(255, 255, 255, 0.06));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .balance-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .balance-amount {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+      text-shadow: 0 0 20px rgba(192, 132, 252, 0.45);
+    }
+
+    .balance-usd {
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(233, 213, 255, 0.82);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wallet-row {
+      margin-top: 6px;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: rgba(10, 6, 22, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      color: rgba(243, 232, 255, 0.86);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      transition: background 0.18s ease, transform 0.14s ease, border-color 0.18s ease;
+    }
+
+    .wallet-row:active {
+      transform: scale(0.97);
+      background: rgba(168, 85, 247, 0.2);
+    }
+
+    .wallet-addr-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wallet-copy-tag {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #D8B4FE;
+      flex-shrink: 0;
+    }
+
+    .rate-pill {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #F3E8FF;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.16s cubic-bezier(0.22, 1.5, 0.36, 1), border-color 0.2s ease;
+    }
+
+    .rate-pill:hover {
+      border-color: rgba(233, 213, 255, 0.4);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(192, 132, 252, 0.12));
+    }
+
+    .rate-pill:active {
+      transform: scale(0.96);
+    }
+
+    .rate-pill.tick {
+      animation: ratePulse 0.45s ease;
+    }
+
+    @keyframes ratePulse {
+      0% { background: rgba(192, 132, 252, 0.3); }
+      100% { background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04)); }
+    }
+
+    .rate-pill-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rate-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.85);
+      margin-right: 8px;
+      display: inline-block;
+    }
+
+    .chart-header-card {
+      padding: 15px 16px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(147, 51, 234, 0.1));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chart-price-main {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+    }
+
+    .chart-change-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid transparent;
+    }
+
+    .chart-change-badge.up {
+      color: #4ADE80;
+      background: rgba(74, 222, 128, 0.14);
+      border-color: rgba(74, 222, 128, 0.34);
+    }
+
+    .chart-change-badge.down {
+      color: #F87171;
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.34);
+    }
+
+    .chart-canvas-wrap {
+      border-radius: 20px;
+      padding: 12px 10px 8px 10px;
+      background: rgba(10, 6, 22, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18);
+    }
+
+    #rate-chart-canvas {
+      width: 100%;
+      height: 158px;
+      display: block;
+    }
+
+    .chart-stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .chart-stat-box {
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      text-align: center;
+    }
+
+    .chart-stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .chart-stat-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+    }
+
+    .bet-display-card {
+      padding: 16px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(147, 51, 234, 0.1));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      text-align: center;
+    }
+
+    .bet-current-value {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+      text-shadow: 0 0 18px rgba(192, 132, 252, 0.4);
+    }
+
+    .bet-slider-wrap {
+      padding: 8px 4px 4px 4px;
+    }
+
+    .bet-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      outline: none;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .bet-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #E9D5FF 55%, #A855F7 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.45),
+        0 0 16px rgba(192, 132, 252, 0.65);
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .bet-slider::-webkit-slider-thumb:active {
+      transform: scale(1.14);
+    }
+
+    .bet-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #E9D5FF 55%, #A855F7 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.45),
+        0 0 16px rgba(192, 132, 252, 0.65);
+      cursor: pointer;
+    }
+
+    .slider-bounds {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .max-bound-btn {
+      background: transparent;
+      border: none;
+      color: #D8B4FE;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .max-bound-btn:active {
+      background: rgba(216, 180, 254, 0.18);
+    }
+
+    .bet-step-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .step-btn {
+      padding: 11px 6px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.09);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      transition: transform 0.14s cubic-bezier(0.22, 1.5, 0.36, 1), background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .step-btn.minus {
+      color: #FCA5A5;
+      background: rgba(248, 113, 113, 0.11);
+      border-color: rgba(248, 113, 113, 0.26);
+    }
+
+    .step-btn.plus {
+      color: #86EFAC;
+      background: rgba(74, 222, 128, 0.11);
+      border-color: rgba(74, 222, 128, 0.26);
+    }
+
+    .step-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .fx-showcase {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(7, 6, 12, 0.82);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      padding:
+        calc(env(safe-area-inset-top, 16px) + 76px)
+        18px
+        calc(env(safe-area-inset-bottom, 20px) + 24px)
+        18px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.96);
+      transition: opacity 0.3s ease, transform 0.36s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+
+    .fx-showcase.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .showcase-inner {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .showcase-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(233, 213, 255, 0.78);
+      margin-bottom: 10px;
+    }
+
+    .flame-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .flame-card {
+      border-radius: 20px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.12), rgba(147, 51, 234, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    }
+
+    .flame-card canvas {
+      width: 48px;
+      height: 54px;
+      display: block;
+    }
+
+    .flame-card-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .flame-card-sub {
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .bg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .bg-card {
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(12, 10, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.2s ease;
+    }
+
+    .bg-card.active {
+      border-color: rgba(216, 180, 254, 0.85);
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.35);
+    }
+
+    .bg-card:active {
+      transform: scale(0.96);
+    }
+
+    .bg-card canvas {
+      width: 100%;
+      height: 92px;
+      display: block;
+    }
+
+    .bg-card-meta {
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .bg-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .bg-card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(216, 180, 254, 0.85);
+    }
   </style>
 </head>
 <body>
@@ -309,7 +1012,6 @@
   <canvas id="fx-canvas"></canvas>
 
   <main class="app">
-    <!-- Top Bar: Animated Purple Flame + Streak Number Only -->
     <header class="top-bar">
       <div class="streak-counter" id="streak-counter" aria-live="polite">
         <canvas id="flame-canvas" aria-hidden="true"></canvas>
@@ -317,7 +1019,6 @@
       </div>
     </header>
 
-    <!-- Main Center Stage: WebGL Shaded 3D Coin -->
     <section class="stage" id="stage" aria-label="Coin Flip Stage">
       <button
         type="button"
@@ -333,10 +1034,10 @@
 
       <div class="status-area" aria-live="polite">
         <div class="status-sub" id="status-sub">Tap to flip</div>
+        <div class="bet-result" id="bet-result"></div>
       </div>
     </section>
 
-    <!-- Bottom Small Circle Button Showing Active Face Icon -->
     <footer class="bottom-bar">
       <button
         type="button"
@@ -344,14 +1045,12 @@
         id="side-circle-btn"
         aria-label="Switch selected coin face"
       >
-        <!-- Minimalistic Cat Face (Heads) -->
         <svg id="icon-cat" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <path d="M16 26L15 11L26 20C28 19.3 30 19 32 19C34 19 36 19.3 38 20L49 11L48 26C51.2 29.5 53 33.8 53 38.5C53 48.2 43.8 55 32 55C20.2 55 11 48.2 11 38.5C11 33.8 12.8 29.5 16 26Z" fill="currentColor"/>
           <ellipse cx="24" cy="36.5" rx="3" ry="3.8" fill="#2E1065"/>
           <ellipse cx="40" cy="36.5" rx="3" ry="3.8" fill="#2E1065"/>
           <path d="M29.4 42.2H34.6L32 45.2L29.4 42.2Z" fill="#2E1065"/>
         </svg>
-        <!-- Minimalistic 4-Point Void Star (Tails) -->
         <svg id="icon-star" viewBox="0 0 64 64" fill="none" aria-hidden="true" style="display: none;">
           <path d="M32 8L39.5 24.5L56 32L39.5 39.5L32 56L24.5 39.5L8 32L24.5 24.5L32 8Z" fill="currentColor"/>
           <circle cx="32" cy="32" r="5.5" fill="#2E1065"/>
@@ -360,19 +1059,168 @@
     </footer>
   </main>
 
+  <div class="glass-overlay" id="glass-overlay" aria-hidden="true">
+    <div class="glass-sheet" id="glass-sheet">
+      <div class="glass-handle"></div>
+      <div class="glass-header">
+        <button type="button" class="glass-icon-btn" id="glass-back-btn" style="visibility: hidden;" aria-label="Back">&#8249;</button>
+        <div class="glass-title" id="glass-title">Menu</div>
+        <button type="button" class="glass-icon-btn" id="glass-close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="glass-view active" id="view-main">
+        <button type="button" class="glass-option" id="opt-balance">
+          <span class="glass-option-left">
+            <span class="glass-option-title">View Balance</span>
+            <span class="glass-option-sub" id="opt-balance-sub">100.00 $MEKMEK</span>
+          </span>
+          <span class="glass-chevron">&#8250;</span>
+        </button>
+
+        <button type="button" class="glass-option" id="opt-bet">
+          <span class="glass-option-left">
+            <span class="glass-option-title">Change Betting Amount</span>
+            <span class="glass-option-sub" id="opt-bet-sub">1.00 $MEKMEK</span>
+          </span>
+          <span class="glass-chevron">&#8250;</span>
+        </button>
+      </div>
+
+      <div class="glass-view" id="view-balance">
+        <div class="balance-card">
+          <div class="balance-label">Your Balance</div>
+          <div class="balance-amount" id="balance-amount">100.00 $MEKMEK</div>
+          <div class="balance-usd" id="balance-usd">$1,298.73</div>
+          <button type="button" class="wallet-row" id="wallet-row" aria-label="Copy wallet address">
+            <span class="wallet-addr-text" id="wallet-addr-text"></span>
+            <span class="wallet-copy-tag" id="wallet-copy-tag">Copy</span>
+          </button>
+        </div>
+        <button type="button" class="rate-pill" id="rate-pill">
+          <span><span class="rate-dot"></span>Live Rate</span>
+          <span class="rate-pill-right">
+            <span id="rate-text">$MEKMEK = 12.98734$</span>
+            <span class="glass-chevron">&#8250;</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="glass-view" id="view-chart">
+        <div class="chart-header-card">
+          <div>
+            <div class="balance-label">$MEKMEK / USD</div>
+            <div class="chart-price-main" id="chart-price-main">12.98734$</div>
+          </div>
+          <div class="chart-change-badge up" id="chart-change-badge">+0.00%</div>
+        </div>
+
+        <div class="chart-canvas-wrap">
+          <canvas id="rate-chart-canvas"></canvas>
+        </div>
+
+        <div class="chart-stats-row">
+          <div class="chart-stat-box">
+            <div class="chart-stat-label">Change</div>
+            <div class="chart-stat-val" id="chart-delta-val">+0.00000$</div>
+          </div>
+          <div class="chart-stat-box">
+            <div class="chart-stat-label">High</div>
+            <div class="chart-stat-val" id="chart-high-val">13.00000$</div>
+          </div>
+          <div class="chart-stat-box">
+            <div class="chart-stat-label">Low</div>
+            <div class="chart-stat-val" id="chart-low-val">12.00000$</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-view" id="view-bet">
+        <div class="bet-display-card">
+          <div class="balance-label">Bet Per Flip</div>
+          <div class="bet-current-value" id="bet-current-value">1.00 $MEKMEK</div>
+        </div>
+
+        <div class="bet-slider-wrap">
+          <input type="range" class="bet-slider" id="bet-slider" min="0.01" max="100" step="0.01" value="1" />
+          <div class="slider-bounds">
+            <span>0.01 $MEKMEK</span>
+            <button type="button" class="max-bound-btn" id="max-bound-btn">MAX 100.00 $MEKMEK</button>
+          </div>
+        </div>
+
+        <div class="bet-step-grid">
+          <button type="button" class="step-btn minus" data-delta="-1">-1</button>
+          <button type="button" class="step-btn minus" data-delta="-0.1">-0.1</button>
+          <button type="button" class="step-btn minus" data-delta="-0.01">-0.01</button>
+          <button type="button" class="step-btn plus" data-delta="0.01">+0.01</button>
+          <button type="button" class="step-btn plus" data-delta="0.1">+0.1</button>
+          <button type="button" class="step-btn plus" data-delta="1">+1</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fx-showcase" id="fx-showcase" aria-hidden="true">
+    <div class="showcase-inner">
+      <div>
+        <div class="showcase-section-title">Fire Animations</div>
+        <div class="flame-grid" id="flame-grid"></div>
+      </div>
+      <div>
+        <div class="showcase-section-title">Background Animations</div>
+        <div class="bg-grid" id="bg-grid"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
 
-      // --- State ---
       const STORAGE_KEY = 'coin_flip_autosave_v1';
+
+      function generateWalletAddress() {
+        const chars = '0123456789abcdefABCDEF';
+        let addr = '0x';
+        for (let i = 0; i < 40; i++) {
+          addr += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return addr;
+      }
+
+      function formatShortWallet(addr) {
+        if (!addr || addr.length < 14) return addr || '';
+        return `${addr.slice(0, 8)}...${addr.slice(-6)}`;
+      }
+
+      function buildInitialHistory(endPrice) {
+        const hist = [];
+        let p = 12.1 + Math.random() * 0.9;
+        for (let i = 0; i < 23; i++) {
+          const drift = (Math.random() - 0.49) * 0.28;
+          p = Math.min(13.95, Math.max(10.05, p + drift));
+          hist.push(Number(p.toFixed(5)));
+        }
+        hist.push(Number(endPrice.toFixed(5)));
+        return hist;
+      }
+
       const state = {
-        selectedSide: 'heads', // 'heads' (cat) | 'tails' (star) — selected is always purple-white void
+        selectedSide: 'heads',
         currentFace: 'heads',
         streak: 0,
+        balance: 100.0,
+        betAmount: 1.0,
+        walletAddress: generateWalletAddress(),
+        mekmekPrice: 12.98734,
+        priceHistory: [],
         isFlipping: false,
         isSwitching: false,
         hasFlippedOnce: false,
+        menuOpen: false,
+        menuView: 'main',
+        showcaseOpen: false,
+        showcaseBgStreak: null,
         rotX: 0,
         rotY: 0,
         rotZ: 0,
@@ -385,7 +1233,18 @@
         rimFlash: 0
       };
 
-      // Auto-load saved progress
+      function round2(n) {
+        return Math.round(n * 100) / 100;
+      }
+
+      function getMaxBet() {
+        return Math.max(0.01, round2(state.balance));
+      }
+
+      function clampBet(n) {
+        return Math.min(getMaxBet(), Math.max(0.01, round2(n)));
+      }
+
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (saved && typeof saved === 'object') {
@@ -397,8 +1256,27 @@
             state.currentFace = saved.selectedSide;
             state.rotX = saved.selectedSide === 'tails' ? Math.PI : 0;
           }
+          if (typeof saved.balance === 'number' && isFinite(saved.balance) && saved.balance >= 0) {
+            state.balance = round2(saved.balance);
+          }
+          if (typeof saved.betAmount === 'number' && isFinite(saved.betAmount)) {
+            state.betAmount = clampBet(saved.betAmount);
+          }
+          if (typeof saved.walletAddress === 'string' && saved.walletAddress.length >= 16) {
+            state.walletAddress = saved.walletAddress;
+          }
+          if (typeof saved.mekmekPrice === 'number' && saved.mekmekPrice >= 10 && saved.mekmekPrice <= 14) {
+            state.mekmekPrice = Number(saved.mekmekPrice.toFixed(5));
+          }
+          if (Array.isArray(saved.priceHistory) && saved.priceHistory.length >= 2) {
+            state.priceHistory = saved.priceHistory.slice(-32);
+          }
         }
       } catch (_) {}
+
+      if (state.priceHistory.length < 2) {
+        state.priceHistory = buildInitialHistory(state.mekmekPrice);
+      }
 
       function autoSave() {
         try {
@@ -406,13 +1284,17 @@
             STORAGE_KEY,
             JSON.stringify({
               streak: state.streak,
-              selectedSide: state.selectedSide
+              selectedSide: state.selectedSide,
+              balance: state.balance,
+              betAmount: state.betAmount,
+              walletAddress: state.walletAddress,
+              mekmekPrice: state.mekmekPrice,
+              priceHistory: state.priceHistory.slice(-32)
             })
           );
         } catch (_) {}
       }
 
-      // --- DOM Elements ---
       const stageEl = document.getElementById('stage');
       const coinTrigger = document.getElementById('coin-trigger');
       const coinCanvas = document.getElementById('coin-canvas');
@@ -424,13 +1306,48 @@
       const flameCanvas = document.getElementById('flame-canvas');
       const flameCtx = flameCanvas.getContext('2d');
       const statusSub = document.getElementById('status-sub');
+      const betResultEl = document.getElementById('bet-result');
       const sideCircleBtn = document.getElementById('side-circle-btn');
       const iconCat = document.getElementById('icon-cat');
       const iconStar = document.getElementById('icon-star');
       const fxCanvas = document.getElementById('fx-canvas');
       const fxCtx = fxCanvas.getContext('2d');
 
-      // --- Crisp, Tactile, Grounded Monotone Web Audio Engine ---
+      const glassOverlay = document.getElementById('glass-overlay');
+      const glassTitle = document.getElementById('glass-title');
+      const glassBackBtn = document.getElementById('glass-back-btn');
+      const glassCloseBtn = document.getElementById('glass-close-btn');
+      const viewMain = document.getElementById('view-main');
+      const viewBalance = document.getElementById('view-balance');
+      const viewChart = document.getElementById('view-chart');
+      const viewBet = document.getElementById('view-bet');
+      const optBalance = document.getElementById('opt-balance');
+      const optBet = document.getElementById('opt-bet');
+      const optBalanceSub = document.getElementById('opt-balance-sub');
+      const optBetSub = document.getElementById('opt-bet-sub');
+      const balanceAmountEl = document.getElementById('balance-amount');
+      const balanceUsdEl = document.getElementById('balance-usd');
+      const walletRow = document.getElementById('wallet-row');
+      const walletAddrText = document.getElementById('wallet-addr-text');
+      const walletCopyTag = document.getElementById('wallet-copy-tag');
+      const ratePillEl = document.getElementById('rate-pill');
+      const rateTextEl = document.getElementById('rate-text');
+      const chartPriceMain = document.getElementById('chart-price-main');
+      const chartChangeBadge = document.getElementById('chart-change-badge');
+      const chartDeltaVal = document.getElementById('chart-delta-val');
+      const chartHighVal = document.getElementById('chart-high-val');
+      const chartLowVal = document.getElementById('chart-low-val');
+      const rateChartCanvas = document.getElementById('rate-chart-canvas');
+      const rateChartCtx = rateChartCanvas.getContext('2d');
+      const betCurrentValueEl = document.getElementById('bet-current-value');
+      const betSlider = document.getElementById('bet-slider');
+      const maxBoundBtn = document.getElementById('max-bound-btn');
+      const stepBtns = document.querySelectorAll('.step-btn');
+
+      const fxShowcase = document.getElementById('fx-showcase');
+      const flameGrid = document.getElementById('flame-grid');
+      const bgGrid = document.getElementById('bg-grid');
+
       let audioCtx = null;
 
       function ensureAudio() {
@@ -455,7 +1372,6 @@
         return buf;
       }
 
-      // Micro mechanical click on press / side switch
       function playPressTick() {
         const ctx = ensureAudio();
         if (!ctx) return;
@@ -476,12 +1392,76 @@
         noise.start(now);
       }
 
+      function playGlassOpenSfx() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const notes = [440, 659.25, 880];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          const t = now + i * 0.032;
+          osc.frequency.setValueAtTime(freq * 0.96, t);
+          osc.frequency.exponentialRampToValueAtTime(freq, t + 0.07);
+          g.gain.setValueAtTime(0.0008, t);
+          g.gain.linearRampToValueAtTime(0.055 / (i * 0.4 + 1), t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0006, t + 0.24);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.26);
+        });
+      }
+
+      function playGlassCloseSfx() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const notes = [620, 415];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          const t = now + i * 0.028;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.85, t + 0.11);
+          g.gain.setValueAtTime(0.0008, t);
+          g.gain.linearRampToValueAtTime(0.045, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0006, t + 0.13);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.15);
+        });
+      }
+
+      function playGlassTapSfx(pitchMult) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520 * (pitchMult || 1), now);
+        osc.frequency.exponentialRampToValueAtTime(680 * (pitchMult || 1), now + 0.045);
+        g.gain.setValueAtTime(0.0008, now);
+        g.gain.linearRampToValueAtTime(0.048, now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0006, now + 0.09);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
       function playSwitchSfx() {
         const ctx = ensureAudio();
         if (!ctx) return;
         const now = ctx.currentTime;
 
-        // Crisp mechanical detent click
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = 'sine';
@@ -496,13 +1476,11 @@
         playPressTick();
       }
 
-      // Crisp physical coin flick: tactile snap + weighted thump + tight damped metal ting
       function playFlickSfx() {
         const ctx = ensureAudio();
         if (!ctx) return;
         const now = ctx.currentTime;
 
-        // 1. Crisp thumb-nail snap transient
         const snap = ctx.createBufferSource();
         snap.buffer = makeNoiseBuffer(ctx, 0.022, 0.22);
         const snapBp = ctx.createBiquadFilter();
@@ -517,7 +1495,6 @@
         snapG.connect(ctx.destination);
         snap.start(now);
 
-        // 2. Weighted launch body thump
         const body = ctx.createOscillator();
         const bodyG = ctx.createGain();
         body.type = 'sine';
@@ -530,7 +1507,6 @@
         body.start(now);
         body.stop(now + 0.078);
 
-        // 3. Single short, crisp, damped metallic coin ring (non-electric, decays fast)
         const ring = ctx.createOscillator();
         const ringLp = ctx.createBiquadFilter();
         const ringG = ctx.createGain();
@@ -549,7 +1525,6 @@
         ring.stop(now + 0.13);
       }
 
-      // Crisp subtle air-slice flutter synced to rotation
       function playSpinFlutter(speedNorm) {
         const ctx = ensureAudio();
         if (!ctx) return;
@@ -570,13 +1545,11 @@
         whoosh.start(now);
       }
 
-      // Crisp, weighty landing impact + subtle bounce clink + addictive monotone lock-in
       function playLandSfx(isWin, streakCount) {
         const ctx = ensureAudio();
         if (!ctx) return;
         const now = ctx.currentTime;
 
-        // Primary solid catch impact (weighted sub-thump + crisp clack)
         const thump = ctx.createOscillator();
         const thumpG = ctx.createGain();
         thump.type = 'sine';
@@ -589,7 +1562,6 @@
         thump.start(now);
         thump.stop(now + 0.09);
 
-        // Crisp metallic surface clack
         const clack = ctx.createBufferSource();
         clack.buffer = makeNoiseBuffer(ctx, 0.018, 0.22);
         const clackBp = ctx.createBiquadFilter();
@@ -604,7 +1576,6 @@
         clackG.connect(ctx.destination);
         clack.start(now);
 
-        // Tiny micro-bounce settle tap (68ms later, matches visual bounce)
         const bTime = now + 0.068;
         const bClack = ctx.createBufferSource();
         bClack.buffer = makeNoiseBuffer(ctx, 0.012, 0.25);
@@ -621,13 +1592,11 @@
         bClack.start(bTime);
 
         if (isWin) {
-          // Grounded, crisp, addictive warm lock-in pulse (monotone, deep & clean)
           const lp = ctx.createBiquadFilter();
           lp.type = 'lowpass';
           lp.frequency.setValueAtTime(860, now);
           lp.connect(ctx.destination);
 
-          // Slight warmth boost with streak without ever going shrill
           const root = 261.63 + Math.min(streakCount, 12) * 4.5;
           [root, root * 1.5].forEach((freq, idx) => {
             const osc = ctx.createOscillator();
@@ -644,7 +1613,6 @@
             osc.stop(t + 0.21);
           });
         } else {
-          // Dry muted low drop
           const miss = ctx.createOscillator();
           const missG = ctx.createGain();
           miss.type = 'sine';
@@ -659,7 +1627,6 @@
         }
       }
 
-      // --- Procedural Animated Purple Flame (scales crazier with every streak) ---
       let flameSparks = [];
 
       function resizeFlameCanvas() {
@@ -669,57 +1636,52 @@
         flameCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
-      function drawPurpleFlame(tSec) {
+      function drawFlameOnCtx(ctx, s, tSec, sparksArr) {
         const w = 48;
         const h = 54;
-        flameCtx.clearRect(0, 0, w, h);
+        ctx.clearRect(0, 0, w, h);
 
-        const s = state.streak;
         const baseY = 41;
         const cx = 24;
 
-        // Unlit grey flame when streak is 0
         if (s === 0) {
           const fh = 20;
           const fw = 8.8;
-          const grad = flameCtx.createLinearGradient(cx, baseY, cx, baseY - fh);
+          const grad = ctx.createLinearGradient(cx, baseY, cx, baseY - fh);
           grad.addColorStop(0, '#3F3F46');
           grad.addColorStop(1, '#71717A');
-          flameCtx.fillStyle = grad;
-          flameCtx.beginPath();
-          flameCtx.moveTo(cx, baseY);
-          flameCtx.bezierCurveTo(cx - fw, baseY - fh * 0.16, cx - fw * 0.74, baseY - fh * 0.62, cx, baseY - fh);
-          flameCtx.bezierCurveTo(cx + fw * 0.74, baseY - fh * 0.62, cx + fw, baseY - fh * 0.16, cx, baseY);
-          flameCtx.closePath();
-          flameCtx.fill();
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(cx, baseY);
+          ctx.bezierCurveTo(cx - fw, baseY - fh * 0.16, cx - fw * 0.74, baseY - fh * 0.62, cx, baseY - fh);
+          ctx.bezierCurveTo(cx + fw * 0.74, baseY - fh * 0.62, cx + fw, baseY - fh * 0.16, cx, baseY);
+          ctx.closePath();
+          ctx.fill();
 
-          flameCtx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-          flameCtx.beginPath();
-          flameCtx.moveTo(cx, baseY - 2);
-          flameCtx.bezierCurveTo(cx - 4.0, baseY - 4, cx - 3.2, baseY - 9, cx, baseY - 12);
-          flameCtx.bezierCurveTo(cx + 3.2, baseY - 9, cx + 4.0, baseY - 4, cx, baseY - 2);
-          flameCtx.closePath();
-          flameCtx.fill();
-          flameSparks.length = 0;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+          ctx.beginPath();
+          ctx.moveTo(cx, baseY - 2);
+          ctx.bezierCurveTo(cx - 4.0, baseY - 4, cx - 3.2, baseY - 9, cx, baseY - 12);
+          ctx.bezierCurveTo(cx + 3.2, baseY - 9, cx + 4.0, baseY - 4, cx, baseY - 2);
+          ctx.closePath();
+          ctx.fill();
+          sparksArr.length = 0;
           return;
         }
 
-        // Intensity ramps smoothly as streak climbs (goes wild at 10, 20, 30+)
         const intensity = Math.min(0.45 + Math.log1p(s) * 0.42, 2.2);
         const speed = 2.8 + Math.min(s, 35) * 0.5;
         const swayAmp = Math.min(1.8 + s * 0.28, 7.8);
 
-        // Soft violet aura behind flame
         const auraR = 10 + intensity * 9;
-        const aura = flameCtx.createRadialGradient(cx, baseY - 10, 1, cx, baseY - 10, auraR);
-        aura.addColorStop(0, s === 0 ? 'rgba(139, 92, 246, 0.22)' : `rgba(168, 85, 247, ${Math.min(0.32 + intensity * 0.22, 0.72)})`);
+        const aura = ctx.createRadialGradient(cx, baseY - 10, 1, cx, baseY - 10, auraR);
+        aura.addColorStop(0, `rgba(168, 85, 247, ${Math.min(0.32 + intensity * 0.22, 0.72)})`);
         aura.addColorStop(1, 'rgba(139, 92, 246, 0)');
-        flameCtx.fillStyle = aura;
-        flameCtx.beginPath();
-        flameCtx.arc(cx, baseY - 10, auraR, 0, Math.PI * 2);
-        flameCtx.fill();
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - 10, auraR, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Draw multi-layered dancing flame tongues
         const layers = s >= 10 ? 4 : s >= 3 ? 3 : 2;
         for (let i = 0; i < layers; i++) {
           const frac = i / Math.max(1, layers - 1);
@@ -730,13 +1692,13 @@
           const tipX = cx + Math.sin(phase) * swayAmp * (0.55 + frac * 0.45);
           const tipY = baseY - flameH;
 
-          const grad = flameCtx.createLinearGradient(cx, baseY, tipX, tipY);
+          const grad = ctx.createLinearGradient(cx, baseY, tipX, tipY);
           if (i === 0) {
-            grad.addColorStop(0, s === 0 ? '#4C1D95' : '#6D28D9');
-            grad.addColorStop(0.55, s === 0 ? '#6D28D9' : '#9333EA');
-            grad.addColorStop(1, s === 0 ? 'rgba(168, 85, 247, 0.5)' : 'rgba(216, 180, 254, 0.85)');
+            grad.addColorStop(0, '#6D28D9');
+            grad.addColorStop(0.55, '#9333EA');
+            grad.addColorStop(1, 'rgba(216, 180, 254, 0.85)');
           } else if (i === layers - 1) {
-            grad.addColorStop(0, s === 0 ? '#A78BFA' : '#E9D5FF');
+            grad.addColorStop(0, '#E9D5FF');
             grad.addColorStop(0.65, '#FFFFFF');
             grad.addColorStop(1, 'rgba(255, 255, 255, 0.75)');
           } else {
@@ -745,24 +1707,23 @@
             grad.addColorStop(1, 'rgba(243, 232, 255, 0.9)');
           }
 
-          flameCtx.fillStyle = grad;
-          flameCtx.beginPath();
-          flameCtx.moveTo(cx, baseY);
-          flameCtx.bezierCurveTo(
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(cx, baseY);
+          ctx.bezierCurveTo(
             cx - flameW, baseY - flameH * 0.16,
             cx - flameW * 0.78, baseY - flameH * 0.62,
             tipX, tipY
           );
-          flameCtx.bezierCurveTo(
+          ctx.bezierCurveTo(
             cx + flameW * 0.78, baseY - flameH * 0.62,
             cx + flameW, baseY - flameH * 0.16,
             cx, baseY
           );
-          flameCtx.closePath();
-          flameCtx.fill();
+          ctx.closePath();
+          ctx.fill();
         }
 
-        // Extra wild side-licks at higher streaks (streak >= 5)
         if (s >= 5) {
           const lickCount = s >= 20 ? 3 : 2;
           for (let k = 0; k < lickCount; k++) {
@@ -771,19 +1732,18 @@
             const lh = 9 + Math.min(s, 30) * 0.42 + Math.sin(p * 2.2) * 3.5;
             const lx = cx + side * (5 + Math.sin(p) * 3.2);
             const ly = baseY - lh;
-            flameCtx.fillStyle = 'rgba(192, 132, 252, 0.65)';
-            flameCtx.beginPath();
-            flameCtx.moveTo(cx + side * 4, baseY - 4);
-            flameCtx.quadraticCurveTo(lx + side * 4, baseY - lh * 0.55, lx, ly);
-            flameCtx.quadraticCurveTo(cx + side * 1, baseY - lh * 0.45, cx + side * 4, baseY - 4);
-            flameCtx.fill();
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.65)';
+            ctx.beginPath();
+            ctx.moveTo(cx + side * 4, baseY - 4);
+            ctx.quadraticCurveTo(lx + side * 4, baseY - lh * 0.55, lx, ly);
+            ctx.quadraticCurveTo(cx + side * 1, baseY - lh * 0.45, cx + side * 4, baseY - 4);
+            ctx.fill();
           }
         }
 
-        // Rising purple sparks proportional to streak
-        const spawnChance = s === 0 ? 0 : Math.min(0.08 + s * 0.032, 0.85);
-        if (Math.random() < spawnChance && flameSparks.length < 28) {
-          flameSparks.push({
+        const spawnChance = Math.min(0.08 + s * 0.032, 0.85);
+        if (Math.random() < spawnChance && sparksArr.length < 28) {
+          sparksArr.push({
             x: cx + (Math.random() - 0.5) * (8 + intensity * 6),
             y: baseY - 10 - Math.random() * 10,
             vx: (Math.random() - 0.5) * (0.45 + intensity * 0.4),
@@ -795,26 +1755,25 @@
           });
         }
 
-        for (let i = flameSparks.length - 1; i >= 0; i--) {
-          const sp = flameSparks[i];
+        for (let i = sparksArr.length - 1; i >= 0; i--) {
+          const sp = sparksArr[i];
           sp.x += sp.vx + Math.sin(tSec * 8 + i) * 0.18;
           sp.y += sp.vy;
           sp.alpha -= sp.decay;
           if (sp.alpha <= 0) {
-            flameSparks.splice(i, 1);
+            sparksArr.splice(i, 1);
             continue;
           }
-          flameCtx.save();
-          flameCtx.globalAlpha = sp.alpha;
-          flameCtx.fillStyle = sp.white ? '#FFFFFF' : '#C084FC';
-          flameCtx.beginPath();
-          flameCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-          flameCtx.fill();
-          flameCtx.restore();
+          ctx.save();
+          ctx.globalAlpha = sp.alpha;
+          ctx.fillStyle = sp.white ? '#FFFFFF' : '#C084FC';
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
       }
 
-      // --- WebGL 3D Shaded Coin Renderer (Clean Basic Colors, Realistic Game Lighting) ---
       const gl = coinCanvas.getContext('webgl', {
         alpha: true,
         antialias: true,
@@ -859,10 +1818,9 @@
         varying vec2 vUv;
         varying float vFace;
 
-        uniform float uSelectedSide; // 0.0 = heads (cat), 1.0 = tails (star)
+        uniform float uSelectedSide;
         uniform float uRimFlash;
 
-        // SDF primitives
         float sdEllipse(vec2 p, vec2 r) {
           float k0 = length(p / r);
           float k1 = length(p / (r * r));
@@ -889,25 +1847,19 @@
           return mix(b, a, h) - k * h * (1.0 - h);
         }
 
-        // Heads Emblem: Minimalistic Cat Face
         float sdCatFace(vec2 p) {
           vec2 q = vec2(abs(p.x), p.y);
-          // Smooth rounded cat head
           float head = sdEllipse(p - vec2(0.0, -0.05), vec2(0.36, 0.30));
-          // Pointed minimalist ears (mirrored via q.x)
           float ear = sdTriangle(q, vec2(0.09, 0.16), vec2(0.31, 0.39), vec2(0.32, 0.05)) - 0.025;
           float silhouette = smin(head, ear, 0.045);
 
-          // Minimalist almond/oval eyes cutout
           float eye = sdEllipse(q - vec2(0.135, -0.02), vec2(0.046, 0.062));
-          // Tiny inverted-triangle nose cutout
           float nose = sdTriangle(p, vec2(-0.045, -0.105), vec2(0.045, -0.105), vec2(0.0, -0.155)) - 0.008;
 
           float features = min(eye, nose);
           return max(silhouette, -features);
         }
 
-        // Tails Emblem: 4-Point Void Star (unchanged)
         float sdStar4(vec2 p) {
           vec2 q = abs(p);
           float d1 = (q.x + q.y) * 0.7071 - 0.34;
@@ -917,16 +1869,12 @@
           return max(star, -hole);
         }
 
-        // Relief heightfield for smooth realistic bevel normals
         float faceHeight(vec2 uv, float faceSign) {
           float r = length(uv);
           float h = 0.0;
-          // Raised outer bevel rim
           h += smoothstep(0.84, 0.90, r) * 0.65;
-          // Clean recessed inner accent ring
           float ring = abs(r - 0.76);
           h += (1.0 - smoothstep(0.007, 0.022, ring)) * 0.22;
-          // Raised minimalist emblem
           float d = faceSign > 0.0 ? sdCatFace(uv) : sdStar4(uv);
           h += (1.0 - smoothstep(-0.014, 0.020, d)) * 0.56;
           return h;
@@ -936,7 +1884,6 @@
           vec3 N = normalize(vNorm);
           vec3 V = normalize(vec3(0.0, 0.0, 4.6) - vWorldPos);
 
-          // Realistic 3-point studio lighting
           vec3 L1 = normalize(vec3(-0.52, 0.80, 0.95));
           vec3 L2 = normalize(vec3(0.76, -0.42, 0.65));
           vec3 L3 = normalize(vec3(0.0, 0.88, -0.58));
@@ -952,7 +1899,6 @@
           if (isFace) {
             float r = length(vUv);
 
-            // High-precision analytical height gradient for razor-sharp embossed normals
             float eps = 0.0038;
             float hc = faceHeight(vUv, vFace);
             float hx = faceHeight(vUv + vec2(eps, 0.0), vFace);
@@ -970,46 +1916,38 @@
             float ringMask = 1.0 - smoothstep(0.005, 0.014, abs(r - 0.76));
 
             if (isVoid) {
-              // --- CLEAN PURPLE-WHITE VOID (Basic Smooth Color, No Noise Texture) ---
               vec3 centerPurple = vec3(0.28, 0.09, 0.58);
               vec3 edgeVoid = vec3(0.10, 0.04, 0.22);
               baseColor = mix(centerPurple, edgeVoid, smoothstep(0.0, 0.88, r));
 
-              // Crisp white-violet outer bevel & inner ring
               baseColor = mix(baseColor, vec3(0.92, 0.88, 0.99), rimMask * 0.86);
               baseColor = mix(baseColor, vec3(0.96, 0.94, 1.0), ringMask * 0.55);
 
-              // Pure clean white embossed emblem
               baseColor = mix(baseColor, vec3(0.99, 0.98, 1.0), emblemMask * 0.96);
               emissive += vec3(0.62, 0.42, 0.95) * emblemMask * 0.14;
 
               metallic = mix(0.72, 0.92, rimMask + emblemMask * 0.4);
               roughness = mix(0.18, 0.11, rimMask + emblemMask);
             } else {
-              // --- CLEAN WHITE-GRAY (Basic Smooth Color, No Grain Texture) ---
               vec3 centerWhite = vec3(0.88, 0.90, 0.93);
               vec3 edgeGray = vec3(0.46, 0.49, 0.54);
               baseColor = mix(centerWhite, edgeGray, smoothstep(0.0, 0.90, r));
 
-              // Clean light-silver outer bevel & subtle inner ring
               baseColor = mix(baseColor, vec3(0.95, 0.96, 0.98), rimMask * 0.82);
               baseColor = mix(baseColor, vec3(0.78, 0.80, 0.84), ringMask * 0.55);
 
-              // Clean frosted-white embossed emblem
               baseColor = mix(baseColor, vec3(0.98, 0.99, 1.0), emblemMask * 0.94);
 
               metallic = 0.78;
               roughness = mix(0.24, 0.15, rimMask + emblemMask);
             }
           } else {
-            // --- MILLED METALLIC RIM EDGE ---
             float ridges = sin(vUv.x * 112.0) * 0.5 + 0.5;
             baseColor = mix(vec3(0.32, 0.31, 0.38), vec3(0.88, 0.87, 0.94), ridges * 0.72);
             metallic = 0.92;
             roughness = 0.20;
           }
 
-          // PBR-inspired glossy lighting & studio reflection
           float NdotV = max(dot(N, V), 0.001);
           float NdotL1 = max(dot(N, L1), 0.0);
           float NdotL2 = max(dot(N, L2), 0.0);
@@ -1035,10 +1973,8 @@
           vec3 envReflect = envColor * (0.14 + fresnel * 0.48) * metallic;
 
           vec3 col = diffuse + specular + envReflect + rimTint * fresnel * (isVoid ? 0.40 : 0.20) + emissive;
-          // Crisp landing rim flash
           col += rimTint * uRimFlash * (0.28 + fresnel * 0.85);
 
-          // Filmic tone curve
           col = col / (col + vec3(0.54)) * 1.42;
           col = pow(max(col, 0.0), vec3(0.95));
 
@@ -1237,7 +2173,6 @@
         }
       }
 
-      // --- Fullscreen FX Canvas (Impact Bursts + Streak 30+ Void Ascension Background) ---
       let particles = [];
       let ripples = [];
       let bgEmbers = [];
@@ -1283,103 +2218,111 @@
         }
       }
 
-      function renderFxCanvas(tSec) {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        fxCtx.clearRect(0, 0, w, h);
+      function renderVoidBackground(ctx, w, h, activeStreak, tSec, embersArr, mode) {
+        ctx.clearRect(0, 0, w, h);
+        const streakNorm = Math.min(activeStreak / 30, 1);
 
-        // --- PROGRESSIVE 0 -> 30 FLAME-DRIVEN VOID BACKGROUND ---
-        const streakNorm = Math.min(state.streak / 30, 1);
-        if (state.streak > 0) {
+        if (activeStreak > 0) {
           const cx = w * 0.5;
-          const cy = h * 0.48;
-          const maxR = Math.max(w, h) * 0.65;
+          const cy = h * 0.5;
+          const maxR = Math.max(w, h) * 0.68;
 
-          // Subtle breathing core pulse that grows from streak 1 -> 30
-          const pulse = 0.85 + Math.sin(tSec * (1.4 + streakNorm * 2.2)) * 0.15;
-          const coreGrad = fxCtx.createRadialGradient(cx, cy, 10, cx, cy, maxR * (0.35 + streakNorm * 0.45));
-          coreGrad.addColorStop(0, `rgba(147, 51, 234, ${(0.04 + streakNorm * 0.16) * pulse})`);
-          coreGrad.addColorStop(0.55, `rgba(126, 34, 206, ${(0.015 + streakNorm * 0.065) * pulse})`);
-          coreGrad.addColorStop(1, 'rgba(7, 6, 12, 0)');
-          fxCtx.fillStyle = coreGrad;
-          fxCtx.fillRect(0, 0, w, h);
-
-          // Void aurora beams fade in smoothly from streak 8 -> 30
-          if (state.streak >= 8) {
-            const beamStrength = Math.min((state.streak - 7) / 23, 1);
-            fxCtx.save();
-            fxCtx.translate(cx, cy);
-            fxCtx.rotate(tSec * (0.07 + beamStrength * 0.11));
-            for (let i = 0; i < 6; i++) {
-              fxCtx.rotate(Math.PI / 3);
-              const beamGrad = fxCtx.createLinearGradient(0, 0, maxR, 0);
-              beamGrad.addColorStop(0, `rgba(168, 85, 247, ${(0.16 * beamStrength).toFixed(3)})`);
-              beamGrad.addColorStop(0.5, `rgba(233, 213, 255, ${(0.07 * beamStrength).toFixed(3)})`);
-              beamGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
-              fxCtx.fillStyle = beamGrad;
-              fxCtx.beginPath();
-              fxCtx.moveTo(0, 0);
-              fxCtx.lineTo(maxR, -maxR * (0.07 + beamStrength * 0.05));
-              fxCtx.lineTo(maxR, maxR * (0.07 + beamStrength * 0.05));
-              fxCtx.closePath();
-              fxCtx.fill();
-            }
-            fxCtx.restore();
+          if (!mode || mode === 'all' || mode === 'pulse') {
+            const pulse = 0.85 + Math.sin(tSec * (1.4 + streakNorm * 2.2)) * 0.15;
+            const coreGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR * (0.38 + streakNorm * 0.45));
+            coreGrad.addColorStop(0, `rgba(147, 51, 234, ${(0.08 + streakNorm * 0.22) * pulse})`);
+            coreGrad.addColorStop(0.55, `rgba(126, 34, 206, ${(0.02 + streakNorm * 0.09) * pulse})`);
+            coreGrad.addColorStop(1, 'rgba(7, 6, 12, 0)');
+            ctx.fillStyle = coreGrad;
+            ctx.fillRect(0, 0, w, h);
           }
 
-          // Concentric void energy rings fade in smoothly from streak 4 -> 30
-          if (state.streak >= 4) {
-            const ringStrength = Math.min((state.streak - 3) / 27, 1);
-            const ringCount = state.streak >= 18 ? 3 : 2;
+          if ((!mode || mode === 'all' || mode === 'aurora') && activeStreak >= 8) {
+            const beamStrength = Math.min((activeStreak - 7) / 23, 1);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(tSec * (0.07 + beamStrength * 0.11));
+            for (let i = 0; i < 6; i++) {
+              ctx.rotate(Math.PI / 3);
+              const beamGrad = ctx.createLinearGradient(0, 0, maxR, 0);
+              beamGrad.addColorStop(0, `rgba(168, 85, 247, ${(0.22 * beamStrength).toFixed(3)})`);
+              beamGrad.addColorStop(0.5, `rgba(233, 213, 255, ${(0.1 * beamStrength).toFixed(3)})`);
+              beamGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+              ctx.fillStyle = beamGrad;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(maxR, -maxR * (0.08 + beamStrength * 0.06));
+              ctx.lineTo(maxR, maxR * (0.08 + beamStrength * 0.06));
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          if ((!mode || mode === 'all' || mode === 'rings') && activeStreak >= 4) {
+            const ringStrength = Math.min((activeStreak - 3) / 27, 1);
+            const ringCount = activeStreak >= 18 ? 3 : 2;
+            const minRad = Math.min(w, h) * 0.12;
             for (let rIdx = 0; rIdx < ringCount; rIdx++) {
               const prog = (tSec * (0.20 + ringStrength * 0.16) + rIdx / ringCount) % 1;
-              const rad = 70 + prog * maxR * (0.55 + ringStrength * 0.35);
-              const alpha = Math.sin(prog * Math.PI) * (0.06 + ringStrength * 0.18);
-              fxCtx.save();
-              fxCtx.beginPath();
-              fxCtx.arc(cx, cy, rad, 0, Math.PI * 2);
-              fxCtx.strokeStyle = rIdx % 2 === 0 ? '#C084FC' : '#F3E8FF';
-              fxCtx.globalAlpha = alpha;
-              fxCtx.lineWidth = 1.1 + ringStrength * 0.6;
-              fxCtx.stroke();
-              fxCtx.restore();
+              const rad = minRad + prog * maxR * (0.55 + ringStrength * 0.35);
+              const alpha = Math.sin(prog * Math.PI) * (0.1 + ringStrength * 0.24);
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+              ctx.strokeStyle = rIdx % 2 === 0 ? '#C084FC' : '#F3E8FF';
+              ctx.globalAlpha = alpha;
+              ctx.lineWidth = 1.1 + ringStrength * 0.6;
+              ctx.stroke();
+              ctx.restore();
             }
           }
 
-          // Rising void embers scale smoothly from streak 1 -> 30
-          const maxEmbers = Math.round(4 + streakNorm * 76);
-          const spawnRate = 0.04 + streakNorm * 0.64;
-          if (bgEmbers.length < maxEmbers && Math.random() < spawnRate) {
-            bgEmbers.push({
-              x: Math.random() * w,
-              y: h + 10,
-              vx: (Math.random() - 0.5) * (0.28 + streakNorm * 0.52),
-              vy: -(0.55 + streakNorm * 0.9 + Math.random() * (0.7 + streakNorm * 1.5)),
-              r: 0.9 + Math.random() * (1.1 + streakNorm * 1.6),
-              alpha: 0.18 + streakNorm * 0.25 + Math.random() * (0.22 + streakNorm * 0.35),
-              white: Math.random() > (0.78 - streakNorm * 0.2)
-            });
+          if (!mode || mode === 'all' || mode === 'embers') {
+            const scaleFactor = Math.min(1, (w * h) / (380 * 700));
+            const maxEmbers = Math.max(8, Math.round((4 + streakNorm * 76) * Math.max(0.35, scaleFactor)));
+            const spawnRate = 0.06 + streakNorm * 0.64;
+            if (embersArr.length < maxEmbers && Math.random() < spawnRate) {
+              embersArr.push({
+                x: Math.random() * w,
+                y: h + 8,
+                vx: (Math.random() - 0.5) * (0.28 + streakNorm * 0.52),
+                vy: -(0.55 + streakNorm * 0.9 + Math.random() * (0.7 + streakNorm * 1.5)),
+                r: 0.9 + Math.random() * (1.1 + streakNorm * 1.5),
+                alpha: 0.22 + streakNorm * 0.28 + Math.random() * (0.22 + streakNorm * 0.32),
+                white: Math.random() > (0.78 - streakNorm * 0.2)
+              });
+            }
           }
         }
 
-        for (let i = bgEmbers.length - 1; i >= 0; i--) {
-          const e = bgEmbers[i];
+        for (let i = embersArr.length - 1; i >= 0; i--) {
+          const e = embersArr[i];
           e.x += e.vx + Math.sin(tSec * 2.2 + i) * 0.35;
           e.y += e.vy;
           if (e.y < -16) {
-            bgEmbers.splice(i, 1);
+            embersArr.splice(i, 1);
             continue;
           }
-          fxCtx.save();
-          fxCtx.globalAlpha = e.alpha;
-          fxCtx.fillStyle = e.white ? '#FFFFFF' : '#C084FC';
-          fxCtx.beginPath();
-          fxCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-          fxCtx.fill();
-          fxCtx.restore();
+          ctx.save();
+          ctx.globalAlpha = e.alpha;
+          ctx.fillStyle = e.white ? '#FFFFFF' : '#C084FC';
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
+      }
 
-        // Landing ripples
+      function renderFxCanvas(tSec) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const bgStreak = state.showcaseOpen && state.showcaseBgStreak !== null
+          ? state.showcaseBgStreak
+          : state.streak;
+
+        renderVoidBackground(fxCtx, w, h, bgStreak, tSec, bgEmbers, 'all');
+
         for (let i = ripples.length - 1; i >= 0; i--) {
           const r = ripples[i];
           r.radius += (r.maxRadius - r.radius) * 0.19;
@@ -1398,7 +2341,6 @@
           fxCtx.restore();
         }
 
-        // Landing sparks
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx;
@@ -1420,11 +2362,13 @@
         }
       }
 
-      // --- UI Helpers ---
       function updateGlow(isVoidHighlight) {
-        const norm = Math.min(state.streak / 30, 1);
+        const activeStreak = state.showcaseOpen && state.showcaseBgStreak !== null
+          ? state.showcaseBgStreak
+          : state.streak;
+        const norm = Math.min(activeStreak / 30, 1);
         let glow;
-        if (isVoidHighlight || state.streak > 0) {
+        if (isVoidHighlight || activeStreak > 0) {
           const alpha = 0.13 + norm * 0.22;
           glow = `rgba(155, 89, 246, ${alpha.toFixed(3)})`;
         } else {
@@ -1454,7 +2398,349 @@
         }
       }
 
-      // --- Realistic, Juicy, High-Precision Animation Curves ---
+      function drawRateChart() {
+        const rect = rateChartCanvas.getBoundingClientRect();
+        const w = Math.max(240, Math.floor(rect.width || 300));
+        const h = 158;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        if (rateChartCanvas.width !== Math.floor(w * dpr) || rateChartCanvas.height !== Math.floor(h * dpr)) {
+          rateChartCanvas.width = Math.floor(w * dpr);
+          rateChartCanvas.height = Math.floor(h * dpr);
+        }
+        rateChartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        rateChartCtx.clearRect(0, 0, w, h);
+
+        const data = state.priceHistory;
+        if (!data || data.length < 2) return;
+
+        const first = data[0];
+        const last = data[data.length - 1];
+        const isUp = last >= first;
+        const lineColor = isUp ? '#4ADE80' : '#F87171';
+        const glowColor = isUp ? 'rgba(74, 222, 128, 0.32)' : 'rgba(248, 113, 113, 0.32)';
+
+        const minVal = Math.min(...data);
+        const maxVal = Math.max(...data);
+        const padRange = Math.max(0.18, (maxVal - minVal) * 0.22);
+        const yMin = Math.max(9.8, minVal - padRange);
+        const yMax = Math.min(14.2, maxVal + padRange);
+
+        const padL = 8;
+        const padR = 46;
+        const padT = 14;
+        const padB = 14;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        rateChartCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        rateChartCtx.lineWidth = 1;
+        rateChartCtx.fillStyle = 'rgba(248, 250, 252, 0.44)';
+        rateChartCtx.font = '600 10px -apple-system, BlinkMacSystemFont, sans-serif';
+        rateChartCtx.textAlign = 'right';
+
+        for (let i = 0; i <= 3; i++) {
+          const frac = i / 3;
+          const y = padT + frac * plotH;
+          const val = yMax - frac * (yMax - yMin);
+          rateChartCtx.beginPath();
+          rateChartCtx.moveTo(padL, y);
+          rateChartCtx.lineTo(w - padR, y);
+          rateChartCtx.stroke();
+          rateChartCtx.fillText(val.toFixed(2), w - 4, y + 3.5);
+        }
+
+        const pts = data.map((v, i) => {
+          const x = padL + (i / (data.length - 1)) * plotW;
+          const y = padT + ((yMax - v) / Math.max(0.0001, yMax - yMin)) * plotH;
+          return { x, y };
+        });
+
+        const areaGrad = rateChartCtx.createLinearGradient(0, padT, 0, h - padB);
+        areaGrad.addColorStop(0, glowColor);
+        areaGrad.addColorStop(1, 'rgba(7, 6, 12, 0)');
+
+        rateChartCtx.beginPath();
+        rateChartCtx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          const prev = pts[i - 1];
+          const curr = pts[i];
+          const midX = (prev.x + curr.x) * 0.5;
+          rateChartCtx.quadraticCurveTo(prev.x, prev.y, midX, (prev.y + curr.y) * 0.5);
+        }
+        const lastPt = pts[pts.length - 1];
+        rateChartCtx.lineTo(lastPt.x, lastPt.y);
+        rateChartCtx.lineTo(lastPt.x, h - padB);
+        rateChartCtx.lineTo(pts[0].x, h - padB);
+        rateChartCtx.closePath();
+        rateChartCtx.fillStyle = areaGrad;
+        rateChartCtx.fill();
+
+        rateChartCtx.save();
+        rateChartCtx.beginPath();
+        rateChartCtx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          const prev = pts[i - 1];
+          const curr = pts[i];
+          const midX = (prev.x + curr.x) * 0.5;
+          rateChartCtx.quadraticCurveTo(prev.x, prev.y, midX, (prev.y + curr.y) * 0.5);
+        }
+        rateChartCtx.lineTo(lastPt.x, lastPt.y);
+        rateChartCtx.strokeStyle = lineColor;
+        rateChartCtx.lineWidth = 2.4;
+        rateChartCtx.shadowColor = lineColor;
+        rateChartCtx.shadowBlur = 10;
+        rateChartCtx.stroke();
+        rateChartCtx.restore();
+
+        rateChartCtx.beginPath();
+        rateChartCtx.arc(lastPt.x, lastPt.y, 7, 0, Math.PI * 2);
+        rateChartCtx.fillStyle = glowColor;
+        rateChartCtx.fill();
+
+        rateChartCtx.beginPath();
+        rateChartCtx.arc(lastPt.x, lastPt.y, 3.6, 0, Math.PI * 2);
+        rateChartCtx.fillStyle = '#FFFFFF';
+        rateChartCtx.fill();
+        rateChartCtx.strokeStyle = lineColor;
+        rateChartCtx.lineWidth = 2;
+        rateChartCtx.stroke();
+      }
+
+      function updateFinanceUI() {
+        state.betAmount = clampBet(state.betAmount);
+        const maxBet = getMaxBet();
+        const balStr = `${state.balance.toFixed(2)} $MEKMEK`;
+        const betStr = `${state.betAmount.toFixed(2)} $MEKMEK`;
+        const usdTotal = state.balance * state.mekmekPrice;
+
+        optBalanceSub.textContent = balStr;
+        optBetSub.textContent = betStr;
+        balanceAmountEl.textContent = balStr;
+        balanceUsdEl.textContent = `$${usdTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        walletAddrText.textContent = formatShortWallet(state.walletAddress);
+        rateTextEl.textContent = `$MEKMEK = ${state.mekmekPrice.toFixed(5)}$`;
+
+        betCurrentValueEl.textContent = betStr;
+        betSlider.max = maxBet.toFixed(2);
+        betSlider.value = state.betAmount.toFixed(2);
+        maxBoundBtn.textContent = `MAX ${maxBet.toFixed(2)} $MEKMEK`;
+
+        const hist = state.priceHistory;
+        const first = hist[0] || state.mekmekPrice;
+        const last = hist[hist.length - 1] || state.mekmekPrice;
+        const delta = last - first;
+        const pct = first > 0 ? (delta / first) * 100 : 0;
+        const isUp = delta >= 0;
+        const sign = isUp ? '+' : '';
+        const high = Math.max(...hist);
+        const low = Math.min(...hist);
+
+        chartPriceMain.textContent = `${last.toFixed(5)}$`;
+        chartChangeBadge.textContent = `${sign}${pct.toFixed(2)}%`;
+        chartChangeBadge.className = `chart-change-badge ${isUp ? 'up' : 'down'}`;
+        chartDeltaVal.textContent = `${sign}${delta.toFixed(5)}$`;
+        chartDeltaVal.style.color = isUp ? '#4ADE80' : '#F87171';
+        chartHighVal.textContent = `${high.toFixed(5)}$`;
+        chartLowVal.textContent = `${low.toFixed(5)}$`;
+
+        if (state.menuOpen && state.menuView === 'chart') {
+          requestAnimationFrame(drawRateChart);
+        }
+      }
+
+      function tickMekmekPrice() {
+        const roll = Math.random();
+        let delta;
+        if (roll < 0.78) {
+          delta = (Math.random() - 0.5) * 0.22;
+        } else {
+          delta = (Math.random() - 0.5) * 1.15;
+        }
+        const pullToCenter = (12.2 - state.mekmekPrice) * 0.06;
+        let next = state.mekmekPrice + delta + pullToCenter;
+        next = Math.min(13.99999, Math.max(10.00001, next));
+        const jitterDecimals = (Math.random() - 0.5) * 0.00987;
+        next = Math.min(13.99999, Math.max(10.00001, next + jitterDecimals));
+
+        state.mekmekPrice = Number(next.toFixed(5));
+        state.priceHistory.push(state.mekmekPrice);
+        if (state.priceHistory.length > 32) {
+          state.priceHistory.shift();
+        }
+        autoSave();
+        updateFinanceUI();
+        ratePillEl.classList.remove('tick');
+        void ratePillEl.offsetWidth;
+        ratePillEl.classList.add('tick');
+      }
+
+      setInterval(tickMekmekPrice, 30000);
+
+      function setMenuView(view) {
+        state.menuView = view;
+        viewMain.classList.toggle('active', view === 'main');
+        viewBalance.classList.toggle('active', view === 'balance');
+        viewChart.classList.toggle('active', view === 'chart');
+        viewBet.classList.toggle('active', view === 'bet');
+        glassBackBtn.style.visibility = view === 'main' ? 'hidden' : 'visible';
+        if (view === 'main') {
+          glassTitle.textContent = 'Menu';
+        } else if (view === 'balance') {
+          glassTitle.textContent = 'Balance';
+        } else if (view === 'chart') {
+          glassTitle.textContent = '$MEKMEK Live Graph';
+        } else {
+          glassTitle.textContent = 'Betting Amount';
+        }
+        updateFinanceUI();
+      }
+
+      function openGlassMenu() {
+        if (state.menuOpen) return;
+        state.menuOpen = true;
+        setMenuView('main');
+        glassOverlay.classList.add('open');
+        glassOverlay.setAttribute('aria-hidden', 'false');
+        playGlassOpenSfx();
+        if (navigator.vibrate) {
+          try { navigator.vibrate(14); } catch (_) {}
+        }
+      }
+
+      function closeGlassMenu() {
+        if (!state.menuOpen) return;
+        state.menuOpen = false;
+        glassOverlay.classList.remove('open');
+        glassOverlay.setAttribute('aria-hidden', 'true');
+        playGlassCloseSfx();
+      }
+
+      const showcaseFlames = [];
+      const showcaseBgs = [];
+      let showcaseBuilt = false;
+
+      function buildShowcase() {
+        if (showcaseBuilt) return;
+        showcaseBuilt = true;
+
+        const flameConfigs = [
+          { streak: 0, label: 'Streak 0', sub: 'Dormant' },
+          { streak: 1, label: 'Streak 1', sub: 'Spark' },
+          { streak: 3, label: 'Streak 3', sub: 'Kindled' },
+          { streak: 5, label: 'Streak 5', sub: 'Side Licks' },
+          { streak: 10, label: 'Streak 10', sub: 'Inferno' },
+          { streak: 30, label: 'Streak 30+', sub: 'Ascended' }
+        ];
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        flameConfigs.forEach((cfg) => {
+          const card = document.createElement('div');
+          card.className = 'flame-card';
+          const cvs = document.createElement('canvas');
+          cvs.width = Math.floor(48 * dpr);
+          cvs.height = Math.floor(54 * dpr);
+          const ctx = cvs.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          const lbl = document.createElement('div');
+          lbl.className = 'flame-card-label';
+          lbl.textContent = cfg.label;
+          const sub = document.createElement('div');
+          sub.className = 'flame-card-sub';
+          sub.textContent = cfg.sub;
+
+          card.appendChild(cvs);
+          card.appendChild(lbl);
+          card.appendChild(sub);
+          flameGrid.appendChild(card);
+
+          showcaseFlames.push({ ctx, streak: cfg.streak, sparks: [] });
+        });
+
+        const bgConfigs = [
+          { streak: 1, mode: 'pulse', title: 'Core Pulse', tag: '1+' },
+          { streak: 12, mode: 'rings', title: 'Void Rings', tag: '4+' },
+          { streak: 24, mode: 'aurora', title: 'Aurora Beams', tag: '8+' },
+          { streak: 20, mode: 'embers', title: 'Void Embers', tag: '1-30' },
+          { streak: 30, mode: 'all', title: 'Void Ascension', tag: '30+' },
+          { streak: 10, mode: 'all', title: 'Mid Surge', tag: '10' }
+        ];
+
+        bgConfigs.forEach((cfg, idx) => {
+          const card = document.createElement('div');
+          card.className = 'bg-card' + (idx === 4 ? ' active' : '');
+          const cvs = document.createElement('canvas');
+          const meta = document.createElement('div');
+          meta.className = 'bg-card-meta';
+          const title = document.createElement('span');
+          title.className = 'bg-card-title';
+          title.textContent = cfg.title;
+          const tag = document.createElement('span');
+          tag.className = 'bg-card-tag';
+          tag.textContent = cfg.tag;
+          meta.appendChild(title);
+          meta.appendChild(tag);
+          card.appendChild(cvs);
+          card.appendChild(meta);
+          bgGrid.appendChild(card);
+
+          const item = {
+            card,
+            cvs,
+            ctx: cvs.getContext('2d'),
+            streak: cfg.streak,
+            mode: cfg.mode,
+            embers: []
+          };
+          showcaseBgs.push(item);
+
+          card.addEventListener('click', () => {
+            playGlassTapSfx(1.1);
+            showcaseBgs.forEach((b) => b.card.classList.remove('active'));
+            card.classList.add('active');
+            state.showcaseBgStreak = cfg.streak;
+            updateGlow(true);
+          });
+        });
+
+        resizeShowcaseCanvases();
+      }
+
+      function resizeShowcaseCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        showcaseBgs.forEach((item) => {
+          const rect = item.cvs.getBoundingClientRect();
+          const w = Math.max(120, Math.floor(rect.width || 160));
+          const h = 92;
+          item.cvs.width = Math.floor(w * dpr);
+          item.cvs.height = Math.floor(h * dpr);
+          item.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          item.w = w;
+          item.h = h;
+        });
+      }
+
+      function toggleShowcase() {
+        state.showcaseOpen = !state.showcaseOpen;
+        if (state.showcaseOpen) {
+          if (state.menuOpen) closeGlassMenu();
+          buildShowcase();
+          state.showcaseBgStreak = 30;
+          fxShowcase.classList.add('open');
+          fxShowcase.setAttribute('aria-hidden', 'false');
+          requestAnimationFrame(resizeShowcaseCanvases);
+          playGlassOpenSfx();
+        } else {
+          state.showcaseBgStreak = null;
+          fxShowcase.classList.remove('open');
+          fxShowcase.setAttribute('aria-hidden', 'true');
+          playGlassCloseSfx();
+        }
+        updateGlow(true);
+      }
+
       let activeAnim = null;
 
       function easeOutBack(t) {
@@ -1506,13 +2792,13 @@
       }
 
       function flipCoin() {
-        if (state.isFlipping) return;
+        if (state.isFlipping || state.menuOpen || state.showcaseOpen) return;
         state.isFlipping = true;
         state.isSwitching = false;
         state.hasFlippedOnce = true;
         idleRing.classList.add('hidden');
 
-        // Crypto-fair 50/50 outcome
+        const wager = Math.min(state.betAmount, state.balance);
         const randArray = new Uint32Array(1);
         let outcome;
         if (window.crypto && window.crypto.getRandomValues) {
@@ -1529,10 +2815,11 @@
 
         statusSub.className = 'status-sub';
         statusSub.textContent = '';
+        betResultEl.className = 'bet-result';
+        betResultEl.textContent = '';
 
         const startRotX = state.rotX;
         const twoPi = Math.PI * 2;
-        // Solpot-style high-speed spin that decelerates smoothly with suspense right into the winning face
         const fullSpins = 7 + Math.floor(Math.random() * 2);
         const norm = ((startRotX % twoPi) + twoPi) % twoPi;
         const targetMod = outcome === 'heads' ? 0 : Math.PI;
@@ -1540,8 +2827,8 @@
         const totalDeltaX = fullSpins * twoPi + deltaToTarget;
         const endRotX = startRotX + totalDeltaX;
 
-        const duration = 1240; // Solpot-style dramatic spin-up + suspenseful deceleration lock-in
-        const maxLift = 0.24;  // Clean centered lift so the coin never clips the canvas
+        const duration = 1240;
+        const maxLift = 0.24;
         const wobbleDir = Math.random() < 0.5 ? 1 : -1;
         const startTime = performance.now();
         let lastHalfTurn = Math.floor(startRotX / Math.PI);
@@ -1552,16 +2839,13 @@
           update(now) {
             const t = Math.min((now - startTime) / duration, 1);
 
-            // Solpot signature curve: explosive launch -> long suspenseful ease-out glide -> crisp snap-lock
             let lift = 0;
             let zoom = 1;
             let rotProgress = 0;
 
             if (t < 0.90) {
               const p = t / 0.90;
-              // Steep cubic/quartic deceleration so the final reveal turn slows smoothly into focus
               rotProgress = 1 - Math.pow(1 - p, 3.6);
-              // Smooth camera-forward swell (Solpot zoom-in at peak spin, settles back as it locks)
               const arc = Math.sin(p * Math.PI);
               lift = Math.pow(arc, 0.85) * maxLift;
               zoom = 1 + arc * 0.22;
@@ -1569,20 +2853,32 @@
               if (!landTriggered) {
                 landTriggered = true;
                 const isWin = outcome === state.selectedSide;
+                const wagerFormatted = Number(wager.toFixed(2)).toString();
 
                 if (isWin) {
                   state.streak += 1;
+                  state.balance = round2(state.balance + wager);
                   updateStreakUI('pop');
                   if (state.streak >= 2) {
                     const odds = Math.pow(2, state.streak);
                     statusSub.className = 'status-sub hot';
                     statusSub.textContent = `1 in ${odds.toLocaleString()}`;
                   }
+                  if (wager > 0) {
+                    betResultEl.textContent = `+${wagerFormatted} $MEKMEK`;
+                    betResultEl.className = 'bet-result win show';
+                  }
                 } else {
                   const hadStreak = state.streak > 0;
                   state.streak = 0;
+                  state.balance = Math.max(0, round2(state.balance - wager));
                   updateStreakUI(hadStreak ? 'shake' : null);
+                  if (wager > 0) {
+                    betResultEl.textContent = `-${wagerFormatted} $MEKMEK`;
+                    betResultEl.className = 'bet-result lose show';
+                  }
                 }
+                updateFinanceUI();
                 autoSave();
 
                 state.rimFlash = isWin ? 1.0 : 0.35;
@@ -1596,7 +2892,6 @@
                 }
               }
 
-              // Tight magnetic snap-settle punch on lock-in
               const b = (t - 0.90) / 0.10;
               zoom = 1 + Math.sin(b * Math.PI) * 0.055;
               lift = 0;
@@ -1605,7 +2900,6 @@
 
             state.rotX = startRotX + totalDeltaX * rotProgress;
 
-            // Crisp air-slice flutter synced to coin rotations
             const currentHalfTurn = Math.floor(state.rotX / Math.PI);
             if (currentHalfTurn > lastHalfTurn && t < 0.84) {
               lastHalfTurn = currentHalfTurn;
@@ -1614,7 +2908,6 @@
 
             state.posY = lift;
             state.scale = zoom;
-            // Subtle Solpot-like gyro tilt that levels out cleanly before reveal
             const airFade = t < 0.90 ? Math.sin((t / 0.90) * Math.PI) * (1 - t * 0.65) : 0;
             state.rotY = Math.sin(t * Math.PI * 2.0) * 0.18 * airFade * wobbleDir;
             state.rotZ = Math.sin(t * Math.PI) * 0.07 * airFade * wobbleDir;
@@ -1642,7 +2935,6 @@
         };
       }
 
-      // --- Main 60-120fps Render Loop ---
       let mainRafId = null;
 
       function renderLoop(now) {
@@ -1650,11 +2942,9 @@
           activeAnim.update(now);
         }
 
-        // Smooth spring interpolation for thumb-cock press & landing recoil
         state.pressCurrent += (state.pressTarget - state.pressCurrent) * 0.32;
         state.rimFlash *= 0.88;
 
-        // Damped spring for tactile stage impact recoil
         state.stageKick += state.stageKickVel;
         state.stageKickVel = state.stageKickVel * 0.62 - state.stageKick * 0.34;
         if (Math.abs(state.stageKick) < 0.04 && Math.abs(state.stageKickVel) < 0.04) {
@@ -1677,7 +2967,7 @@
 
           const pressScale = 1 - state.pressCurrent * 0.065;
           const pressDrop = -state.pressCurrent * 0.055;
-          const pressTiltX = -state.pressCurrent * 0.22; // cocks coin back under thumb
+          const pressTiltX = -state.pressCurrent * 0.22;
 
           const model = makeModelMatrix(
             state.rotX + idleTiltX + pressTiltX,
@@ -1697,15 +2987,25 @@
           gl.drawElements(gl.TRIANGLES, glIndexCount, gl.UNSIGNED_SHORT, 0);
         }
 
-        drawPurpleFlame(tSec);
+        drawFlameOnCtx(flameCtx, state.streak, tSec, flameSparks);
         renderFxCanvas(tSec);
+
+        if (state.showcaseOpen) {
+          for (let i = 0; i < showcaseFlames.length; i++) {
+            const sf = showcaseFlames[i];
+            drawFlameOnCtx(sf.ctx, sf.streak, tSec, sf.sparks);
+          }
+          for (let i = 0; i < showcaseBgs.length; i++) {
+            const sb = showcaseBgs[i];
+            renderVoidBackground(sb.ctx, sb.w || 160, sb.h || 92, sb.streak, tSec, sb.embers, sb.mode);
+          }
+        }
 
         mainRafId = requestAnimationFrame(renderLoop);
       }
 
-      // --- Event Listeners ---
       coinTrigger.addEventListener('pointerdown', () => {
-        if (!state.isFlipping) {
+        if (!state.isFlipping && !state.menuOpen && !state.showcaseOpen) {
           state.pressTarget = 1;
           playPressTick();
         }
@@ -1724,10 +3024,151 @@
         flipCoin();
       });
 
-      sideCircleBtn.addEventListener('click', toggleSelectedSide);
+      let holdTimer = null;
+      let holdTriggered = false;
+      let holdStartX = 0;
+      let holdStartY = 0;
+
+      function cancelHold() {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        sideCircleBtn.classList.remove('holding');
+      }
+
+      sideCircleBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      sideCircleBtn.addEventListener('pointerdown', (e) => {
+        if (state.isFlipping) return;
+        holdTriggered = false;
+        holdStartX = e.clientX;
+        holdStartY = e.clientY;
+        sideCircleBtn.classList.add('holding');
+        playPressTick();
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          holdTriggered = true;
+          sideCircleBtn.classList.remove('holding');
+          openGlassMenu();
+        }, 420);
+      });
+
+      sideCircleBtn.addEventListener('pointermove', (e) => {
+        if (!holdTimer) return;
+        const dx = e.clientX - holdStartX;
+        const dy = e.clientY - holdStartY;
+        if (dx * dx + dy * dy > 196) {
+          cancelHold();
+        }
+      });
+
+      sideCircleBtn.addEventListener('pointerup', cancelHold);
+      sideCircleBtn.addEventListener('pointercancel', cancelHold);
+      sideCircleBtn.addEventListener('pointerleave', cancelHold);
+
+      sideCircleBtn.addEventListener('click', (e) => {
+        if (holdTriggered) {
+          e.preventDefault();
+          holdTriggered = false;
+          return;
+        }
+        toggleSelectedSide();
+      });
+
+      glassOverlay.addEventListener('click', (e) => {
+        if (e.target === glassOverlay) {
+          closeGlassMenu();
+        }
+      });
+
+      glassCloseBtn.addEventListener('click', closeGlassMenu);
+
+      glassBackBtn.addEventListener('click', () => {
+        playGlassTapSfx(0.9);
+        if (state.menuView === 'chart') {
+          setMenuView('balance');
+        } else {
+          setMenuView('main');
+        }
+      });
+
+      optBalance.addEventListener('click', () => {
+        playGlassTapSfx(1.12);
+        setMenuView('balance');
+      });
+
+      optBet.addEventListener('click', () => {
+        playGlassTapSfx(1.18);
+        setMenuView('bet');
+      });
+
+      ratePillEl.addEventListener('click', () => {
+        playGlassTapSfx(1.22);
+        setMenuView('chart');
+      });
+
+      let copyTimeout = null;
+      walletRow.addEventListener('click', () => {
+        playGlassTapSfx(1.15);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(state.walletAddress).catch(() => {});
+        }
+        walletCopyTag.textContent = 'Copied';
+        if (copyTimeout) clearTimeout(copyTimeout);
+        copyTimeout = setTimeout(() => {
+          walletCopyTag.textContent = 'Copy';
+        }, 1400);
+      });
+
+      let lastSliderSoundTime = 0;
+      betSlider.addEventListener('input', () => {
+        state.betAmount = clampBet(parseFloat(betSlider.value));
+        updateFinanceUI();
+        autoSave();
+        const now = performance.now();
+        if (now - lastSliderSoundTime > 55) {
+          lastSliderSoundTime = now;
+          playPressTick();
+        }
+      });
+
+      maxBoundBtn.addEventListener('click', () => {
+        state.betAmount = getMaxBet();
+        updateFinanceUI();
+        autoSave();
+        playGlassTapSfx(1.25);
+      });
+
+      stepBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const delta = parseFloat(btn.getAttribute('data-delta'));
+          state.betAmount = clampBet(state.betAmount + delta);
+          updateFinanceUI();
+          autoSave();
+          playGlassTapSfx(delta > 0 ? 1.18 : 0.88);
+        });
+      });
+
+      let flameTapTimes = [];
+      streakCounter.addEventListener('contextmenu', (e) => e.preventDefault());
+      streakCounter.addEventListener('click', () => {
+        const now = performance.now();
+        flameTapTimes = flameTapTimes.filter((t) => now - t < 1400);
+        flameTapTimes.push(now);
+        playPressTick();
+        if (flameTapTimes.length >= 5) {
+          flameTapTimes = [];
+          toggleShowcase();
+        }
+      });
 
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' && document.activeElement !== coinTrigger && document.activeElement !== sideCircleBtn) {
+        if (e.code === 'Escape' && state.menuOpen) {
+          closeGlassMenu();
+          return;
+        }
+        if (e.code === 'Space' && !state.menuOpen && !state.showcaseOpen && document.activeElement !== coinTrigger && document.activeElement !== sideCircleBtn) {
           e.preventDefault();
           flipCoin();
         }
@@ -1737,6 +3178,12 @@
         resizeCoinCanvas();
         resizeFxCanvas();
         resizeFlameCanvas();
+        if (state.showcaseOpen) {
+          resizeShowcaseCanvases();
+        }
+        if (state.menuOpen && state.menuView === 'chart') {
+          drawRateChart();
+        }
       }
 
       window.addEventListener('resize', handleResize);
@@ -1744,6 +3191,7 @@
         handleResize();
         updateStreakUI(null);
         updateCircleButtonUI(false);
+        updateFinanceUI();
         updateGlow(true);
         if (!mainRafId) {
           mainRafId = requestAnimationFrame(renderLoop);
@@ -1754,6 +3202,7 @@
       handleResize();
       updateStreakUI(null);
       updateCircleButtonUI(false);
+      updateFinanceUI();
       updateGlow(true);
       if (!mainRafId) {
         mainRafId = requestAnimationFrame(renderLoop);
